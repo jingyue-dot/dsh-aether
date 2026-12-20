@@ -53,7 +53,19 @@ export function sceneAt(p) {
   return [0.09,0.31,0.52,0.72,0.91,Infinity].findIndex(end => p < end);
 }
 
-// One monotonic clock for all tracks. A late or hidden frame can never extend the intro.
+// Only the third cue holds film time. Ambient effects use wall time.
+export function gateClock(ms,enabled){
+  const mark=.53*ms;
+  let arrival=null, release=null;
+  return (now,enter=false)=>{
+    if(enabled && arrival===null && now>=mark)arrival=now;
+    if(arrival===null)return {elapsed:now,waiting:false};
+    const deadline=arrival+30000;
+    if(release===null&&(enter||now>=deadline))release=Math.min(now,deadline);
+    return {elapsed:mark+(release===null?0:Math.max(0,now-release)),waiting:release===null,
+      remaining:Math.max(0,deadline-now),end:ms-mark+(release??deadline)};
+  };
+}
 export function play(canvas, options, t, finish) {
   const opts = normalize(options);
   opts.reduced ||= !!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -62,9 +74,23 @@ export function play(canvas, options, t, finish) {
   let done = false, frame, timer, renderer, audio, flat = false;
   const panel=canvas.parentElement, action=panel.querySelector('.ae-action');
   let current=-1, completed=-1, lastPulse=-Infinity, start;
+  const clock=gateClock(ms,opts.interactive&&!opts.reduced);
+  let holding=false;
+  function arm(end){
+    clearTimeout(timer);
+    timer=setTimeout(()=>close('complete'),Math.max(0,start+end-performance.now())+250);
+  }
+  function open(now){
+    if(!holding||done)return;
+    const state=clock(now-start,true);
+    holding=false;completed=2;current=-1;lastPulse=now;
+    action.hidden=true;panel.focus({preventScroll:true});arm(state.end);
+    try{audio?.unhold?.();audio?.cue?.(2);}catch{}
+  }
   function press(){
-    if(done || current<0 || activeGate((performance.now()-start)/ms,completed)!==current)return;
-    completed=current; current=-1; lastPulse=performance.now();
+    const now=performance.now();
+    if(done || current<0 || current===2 || activeGate((now-start)/ms,completed)!==current)return;
+    completed=current; current=-1; lastPulse=now;
     action.hidden=true; panel.focus({preventScroll:true});
     try{audio?.cue?.(completed);}catch{}
   }
@@ -72,6 +98,7 @@ export function play(canvas, options, t, finish) {
     if(e.ctrlKey||e.metaKey||e.altKey||e.isComposing||![' ','ArrowRight','Enter'].includes(e.key))return;
     if(e.target.closest?.('.ae-skip') && e.key!=='ArrowRight')return;
     e.preventDefault();e.stopPropagation();
+    if(holding){if(e.key==='Enter'&&!e.repeat)open(performance.now());return;}
     if(!e.repeat && (gates[current]?.[2]===e.key || (e.target===action && e.key!=='ArrowRight')))press();
   }
   const close = (reason) => {
@@ -105,28 +132,33 @@ export function play(canvas, options, t, finish) {
     }
     panel.dataset.spectrum=opts.theme;
     start=performance.now();
+    action.disabled=false;
     action.addEventListener('click',press);
     panel.addEventListener('keydown',keydown,true);
     panel.focus({preventScroll:true});
-    timer = setTimeout(() => close('complete'), ms + 250);
+    arm(ms+(opts.interactive&&!opts.reduced?30000:0));
     const interval = opts.quality === 'low' ? 32 : 10;
     let last = -Infinity;
     function tick(now) {
       if (done) return;
       try {
-        const elapsed = Math.max(0,now-start);
+        const real=Math.max(0,now-start), state=clock(real);
+        if(state.waiting&&!holding){
+          holding=true;panel.focus({preventScroll:true});arm(state.end);try{audio?.hold?.();}catch{}
+        }else if(holding&&!state.waiting)open(now);
+        const elapsed=state.elapsed;
         if (elapsed >= ms) return close('complete');
         if (now-last >= interval) {
           last = now;
           const p = opts.reduced ? .84 : elapsed/ms;
           const shot=renderer.draw(p);
-          shot.time=elapsed/1000;
+          shot.time=real/1000;
           shot.pulse=Math.max(0,1-(now-lastPulse)/1150);
           shot.stage=completed;
           shot.since=(now-lastPulse)/1000;
-          const next=opts.interactive&&!opts.reduced?activeGate(p,completed):-1;
+          const next=holding?2:opts.interactive&&!opts.reduced?activeGate(p,completed):-1;
           if(next!==current){
-            current=next; action.hidden=next<0;
+            current=next; action.hidden=next<0;action.disabled=next===2;
             if(next>=0){
               const label=t(gates[next][3]);
               action.textContent=label;
@@ -135,7 +167,10 @@ export function play(canvas, options, t, finish) {
               action.setAttribute('aria-keyshortcuts',['Space','ArrowRight','Enter'][next]);
             }
           }
-          if(current>=0)action.style.setProperty('--left',100*(gates[current][1]-p)/(gates[current][1]-gates[current][0])+'%');
+          if(holding){
+            action.dataset.key=t('keyEnter')+'  ·  '+Math.ceil(state.remaining/1000)+' s';
+            action.style.setProperty('--left',state.remaining/300+'%');
+          }else if(current>=0)action.style.setProperty('--left',100*(gates[current][1]-p)/(gates[current][1]-gates[current][0])+'%');
           shot.prompt=current>=0;
           flat=shot.flat;
           paintHud(shot);

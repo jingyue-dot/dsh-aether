@@ -6,8 +6,8 @@ window.__ModuleLoader__.load({
 // src/messages.js
 const messages = {
   zh: {
-    keySpace:'按空格或轻触',keyRight:'→ 右方向键',keyEnter:'回车',awake:'星尘已唤醒',aligned:'星轨已校准',opening:'星门展开',
-    nav:'AETHER 3.1 · 星门回响', intro:'按空格唤醒、→ 校准、回车开启星门，也可以点击操作提示。超时自动接续，Esc 跳过。',
+    keySpace:'按空格或轻触',keyRight:'→ 右方向键',keyEnter:'回车 · 自动开启倒计时',awake:'星尘已唤醒',aligned:'星轨已校准',opening:'星门展开',
+    nav:'AETHER 3.1 · 星门回响', intro:'按空格唤醒、→ 校准、回车开启星门，前两段可点击，第三段等待回车，30 秒后自动开启，Esc 跳过。',
     interactive:'三段交互',wake:'唤醒星尘',align:'校准星轨',openGate:'开启星门',wallpaper:'动态壁纸',strength:'壁纸可见度',speed:'星轨速度',wallHint:'壁纸独立于启动动画。切到后台暂停，减少动态效果时显示静态星图。',
     hint:'预览会尝试播放音效；若浏览器阻止声音，序列仍会完整播放。请只启用一套自动开场。',
     replay:'重播动画',reset:'恢复默认',saved:'已保存',temporary:'本地存储不可用，仅本次有效',
@@ -22,8 +22,8 @@ const messages = {
     track:'序列',wave:'波形',night:'夜深了，',morning:'早上好，',afternoon:'下午好，',evening:'晚上好，',commander:'指挥官',punctuation:'。'
   },
   en: {
-    keySpace:'SPACE OR TAP',keyRight:'→ RIGHT',keyEnter:'ENTER',awake:'Stardust awakened',aligned:'Orbit aligned',opening:'Gate opening',
-    nav:'AETHER 3.1 · Astral Echo', intro:'Space wakes the stars, → aligns the orbit, Enter opens the gate. Click the prompts or let them pass. Esc skips.',
+    keySpace:'SPACE OR TAP',keyRight:'→ RIGHT',keyEnter:'ENTER · AUTO IN',awake:'Stardust awakened',aligned:'Orbit aligned',opening:'Gate opening',
+    nav:'AETHER 3.1 · Astral Echo', intro:'Space wakes the stars, → aligns the orbit, Enter opens the gate. The first two cues accept clicks. The last waits for Enter or 30 seconds. Esc skips.',
     interactive:'Interactive cues',wake:'Awaken',align:'Align',openGate:'Open gate',wallpaper:'Live wallpaper',strength:'Visibility',speed:'Orbit speed',wallHint:'Wallpaper runs independently, pauses in the background and respects reduced motion.',
     hint:'Preview attempts sound playback; if the browser blocks audio, the sequence still runs to completion. Use one automatic intro at a time.',
     replay:'Replay intro',reset:'Restore defaults',saved:'Saved',temporary:'Storage unavailable; changes apply to this page only',
@@ -925,7 +925,7 @@ function createAudio(opts = {}) {
   let seed=117
   const noise=()=>(seed=(Math.imul(seed,1664525)+1013904223)>>>0)/2147483648-1
   const clock = () => globalThis.performance?.now() ?? Date.now()
-  const started = clock()
+  let started = clock(), pausedAt=null
   let playCue, pending
   function schedule(elapsed) {
     const now = context.currentTime
@@ -1150,7 +1150,7 @@ function createAudio(opts = {}) {
   }
   // Never queue the score on a frozen clock. Unlocking joins the current scene.
   function ready() {
-    if (disposed || context.state !== 'running') return
+    if (disposed || pausedAt!==null || context.state !== 'running') return
     const elapsed = (clock() - started) / 1000
     if (elapsed >= duration - .05) return dispose()
     blocked = false
@@ -1172,9 +1172,20 @@ function createAudio(opts = {}) {
     pending = { index, time: (clock() - started) / 1000 }
     resume()
   }
-  timers.push(globalThis.setTimeout(dispose, (duration + 1.2) * 1000))
+  function hold(){
+    if(disposed||pausedAt!==null)return
+    pausedAt=clock()
+    try { context.suspend().catch(()=>{}) } catch {}
+  }
+  function unhold(){
+    if(disposed||pausedAt===null)return
+    started+=clock()-pausedAt;pausedAt=null
+    // Queue resume even if the preceding suspend is still in flight.
+    try { Promise.resolve(context.resume()).then(ready,()=>{blocked=true}) } catch {blocked=true}
+  }
+  timers.push(globalThis.setTimeout(dispose, (duration + (settings.interactive?30:0) + 1.2) * 1000))
   resume()
-  return { dispose, cue, blocked: () => blocked }
+  return { dispose, cue, hold, unhold, blocked: () => blocked }
 }
 
 // src/core.js
@@ -1233,7 +1244,19 @@ function sceneAt(p) {
   return [0.09,0.31,0.52,0.72,0.91,Infinity].findIndex(end => p < end);
 }
 
-// One monotonic clock for all tracks. A late or hidden frame can never extend the intro.
+// Only the third cue holds film time. Ambient effects use wall time.
+function gateClock(ms,enabled){
+  const mark=.53*ms;
+  let arrival=null, release=null;
+  return (now,enter=false)=>{
+    if(enabled && arrival===null && now>=mark)arrival=now;
+    if(arrival===null)return {elapsed:now,waiting:false};
+    const deadline=arrival+30000;
+    if(release===null&&(enter||now>=deadline))release=Math.min(now,deadline);
+    return {elapsed:mark+(release===null?0:Math.max(0,now-release)),waiting:release===null,
+      remaining:Math.max(0,deadline-now),end:ms-mark+(release??deadline)};
+  };
+}
 function play(canvas, options, t, finish) {
   const opts = normalize(options);
   opts.reduced ||= !!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -1242,9 +1265,23 @@ function play(canvas, options, t, finish) {
   let done = false, frame, timer, renderer, audio, flat = false;
   const panel=canvas.parentElement, action=panel.querySelector('.ae-action');
   let current=-1, completed=-1, lastPulse=-Infinity, start;
+  const clock=gateClock(ms,opts.interactive&&!opts.reduced);
+  let holding=false;
+  function arm(end){
+    clearTimeout(timer);
+    timer=setTimeout(()=>close('complete'),Math.max(0,start+end-performance.now())+250);
+  }
+  function open(now){
+    if(!holding||done)return;
+    const state=clock(now-start,true);
+    holding=false;completed=2;current=-1;lastPulse=now;
+    action.hidden=true;panel.focus({preventScroll:true});arm(state.end);
+    try{audio?.unhold?.();audio?.cue?.(2);}catch{}
+  }
   function press(){
-    if(done || current<0 || activeGate((performance.now()-start)/ms,completed)!==current)return;
-    completed=current; current=-1; lastPulse=performance.now();
+    const now=performance.now();
+    if(done || current<0 || current===2 || activeGate((now-start)/ms,completed)!==current)return;
+    completed=current; current=-1; lastPulse=now;
     action.hidden=true; panel.focus({preventScroll:true});
     try{audio?.cue?.(completed);}catch{}
   }
@@ -1252,6 +1289,7 @@ function play(canvas, options, t, finish) {
     if(e.ctrlKey||e.metaKey||e.altKey||e.isComposing||![' ','ArrowRight','Enter'].includes(e.key))return;
     if(e.target.closest?.('.ae-skip') && e.key!=='ArrowRight')return;
     e.preventDefault();e.stopPropagation();
+    if(holding){if(e.key==='Enter'&&!e.repeat)open(performance.now());return;}
     if(!e.repeat && (gates[current]?.[2]===e.key || (e.target===action && e.key!=='ArrowRight')))press();
   }
   const close = (reason) => {
@@ -1285,28 +1323,33 @@ function play(canvas, options, t, finish) {
     }
     panel.dataset.spectrum=opts.theme;
     start=performance.now();
+    action.disabled=false;
     action.addEventListener('click',press);
     panel.addEventListener('keydown',keydown,true);
     panel.focus({preventScroll:true});
-    timer = setTimeout(() => close('complete'), ms + 250);
+    arm(ms+(opts.interactive&&!opts.reduced?30000:0));
     const interval = opts.quality === 'low' ? 32 : 10;
     let last = -Infinity;
     function tick(now) {
       if (done) return;
       try {
-        const elapsed = Math.max(0,now-start);
+        const real=Math.max(0,now-start), state=clock(real);
+        if(state.waiting&&!holding){
+          holding=true;panel.focus({preventScroll:true});arm(state.end);try{audio?.hold?.();}catch{}
+        }else if(holding&&!state.waiting)open(now);
+        const elapsed=state.elapsed;
         if (elapsed >= ms) return close('complete');
         if (now-last >= interval) {
           last = now;
           const p = opts.reduced ? .84 : elapsed/ms;
           const shot=renderer.draw(p);
-          shot.time=elapsed/1000;
+          shot.time=real/1000;
           shot.pulse=Math.max(0,1-(now-lastPulse)/1150);
           shot.stage=completed;
           shot.since=(now-lastPulse)/1000;
-          const next=opts.interactive&&!opts.reduced?activeGate(p,completed):-1;
+          const next=holding?2:opts.interactive&&!opts.reduced?activeGate(p,completed):-1;
           if(next!==current){
-            current=next; action.hidden=next<0;
+            current=next; action.hidden=next<0;action.disabled=next===2;
             if(next>=0){
               const label=t(gates[next][3]);
               action.textContent=label;
@@ -1315,7 +1358,10 @@ function play(canvas, options, t, finish) {
               action.setAttribute('aria-keyshortcuts',['Space','ArrowRight','Enter'][next]);
             }
           }
-          if(current>=0)action.style.setProperty('--left',100*(gates[current][1]-p)/(gates[current][1]-gates[current][0])+'%');
+          if(holding){
+            action.dataset.key=t('keyEnter')+'  ·  '+Math.ceil(state.remaining/1000)+' s';
+            action.style.setProperty('--left',state.remaining/300+'%');
+          }else if(current>=0)action.style.setProperty('--left',100*(gates[current][1]-p)/(gates[current][1]-gates[current][0])+'%');
           shot.prompt=current>=0;
           flat=shot.flat;
           paintHud(shot);
@@ -1440,6 +1486,6 @@ function createPlugin(React, css) {
   };
 }
 
-    return createPlugin(require('react'),".ae-flight{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;border:none;margin:0;padding:0;background:#01040b;color:#bdeaff;pointer-events:auto;overflow:hidden;box-sizing:border-box;cursor:pointer;-webkit-app-region:no-drag;user-select:none;z-index:1220;color-scheme:dark}\n.ae-flight::backdrop{background:transparent}\n.ae-flight{isolation:isolate}\n.ae-flight canvas{display:block;width:100%;height:100%;pointer-events:none}\n.ae-flight canvas.ae-glass{position:absolute;inset:0;pointer-events:none;width:100%;height:100%;z-index:1}\n.ae-flight{--ae-light:#a0e9ff;--ae-gold:#ffda93;cursor:default;outline:none}\n.ae-flight button{appearance:none;position:absolute;z-index:2;cursor:pointer;border:0;border-radius:0;background:transparent;box-shadow:none;color:var(--ae-light);text-shadow:0 2px 5px #000,0 0 13px #071b35;font:500 13px/1.4 Consolas,'Microsoft YaHei',sans-serif;letter-spacing:.18em;min-height:44px}\n.ae-flight button.ae-action[hidden]{display:none}\n.ae-flight button:focus-visible{outline:1px dashed var(--ae-light);outline-offset:3px}\n.ae-flight button:hover,.ae-flight button:focus-visible{color:white;text-shadow:0 0 12px var(--ae-gold),0 1px 4px black}\n.ae-flight .ae-skip{right:3%;bottom:max(1.6%,env(safe-area-inset-bottom));padding:0 12px}\n.ae-flight .ae-skip:before{content:'';display:inline-block;width:26px;height:7px;margin-right:12px;transform:skewX(-32deg);background:repeating-linear-gradient(90deg,currentColor 0 2px,transparent 2px 6px);mask-image:linear-gradient(90deg,transparent,#000)}\n.ae-flight .ae-action{left:50%;bottom:max(8%,48px);transform:translateX(-50%);padding:5px 0 7px;display:grid;justify-items:center;gap:5px;width:max-content;max-width:92%;font:600 clamp(19px,2.45vh,32px)/1.3 'Songti SC','STSong','SimSun',Georgia,serif;letter-spacing:.32em;text-indent:.32em;color:#fff1cc;text-shadow:0 2px 5px black,0 0 17px #ffa33f88}\n.ae-flight .ae-action:before{content:attr(data-key);font:600 14px/1.3 Consolas,'Microsoft YaHei',sans-serif;letter-spacing:.22em;text-indent:.22em;color:var(--ae-light)}\n\n.ae-flight .ae-action:after{content:'';height:7px;width:min(68vw,440px);max-width:100%;background:linear-gradient(90deg,transparent,var(--ae-gold)) left center/calc(var(--left,100%) * .46) 1px no-repeat,linear-gradient(270deg,transparent,var(--ae-gold)) right center/calc(var(--left,100%) * .46) 1px no-repeat,radial-gradient(circle,var(--ae-gold) 2px,transparent 3px) center/8px 7px no-repeat,repeating-linear-gradient(90deg,#ffd98e66 0 1px,transparent 1px 8px) center/100% 3px no-repeat;mask-image:linear-gradient(90deg,transparent,#000 19% 81%,transparent)}\n.ae-flight[data-spectrum=solar]{--ae-light:#ffc987}\n.ae-flight[data-spectrum=violet]{--ae-light:#dcbcff}\n@media(max-height:480px){.ae-flight .ae-action{bottom:42px;gap:0;font-size:17px}.ae-flight .ae-skip{bottom:0}}\n@media(max-width:540px){.ae-flight .ae-skip{right:1%;bottom:0;font-size:12px}}\n.ae-wall{position:fixed;inset:0;width:100%;height:100%;pointer-events:none!important;user-select:none;mask-image:radial-gradient(circle at center,#0009, #000 32vmin);background:radial-gradient(ellipse at 50% 50%,#34146180,transparent 52%),radial-gradient(ellipse at left bottom,#1686a888,transparent 45%)}\n.ae-wall[data-spectrum=solar]{background:radial-gradient(ellipse at 50% 50%,#93371196,transparent 55%)}\n.ae-wall[data-spectrum=violet]{background:radial-gradient(ellipse at 50% 50%,#6619ae96,transparent 55%)}\n.ae-prefs{max-width:720px;display:flex;flex-direction:column;gap:12px;color:var(--dsw-alias-label-primary);font-size:14px;line-height:22px;padding-bottom:16px}\n.ae-prefs h2{font-size:16px;line-height:24px;font-weight:500;margin:0}\n.ae-prefs p,.ae-prefs output{color:var(--dsw-alias-label-tertiary);font-size:13px;line-height:20px;margin:0}\n.ae-prefs .ae-box{display:grid;gap:14px;border:.5px solid var(--dsw-alias-settings-card-stroke);border-radius:14px;background:var(--dsw-alias-settings-card-fill);padding:14px}\n.ae-prefs .ae-actions,.ae-prefs label,.ae-prefs .ae-slider{display:flex;align-items:center;flex-wrap:wrap;gap:10px}\n.ae-prefs label{justify-content:space-between}\n.ae-prefs .ae-slider{font:12px monospace;flex-wrap:nowrap;max-width:100%}\n.ae-prefs input[type=range]{width:128px;max-width:55vw;cursor:pointer}\n.ae-prefs input[type=checkbox]{width:18px;height:18px;cursor:pointer}\n.ae-prefs button,.ae-prefs select,.ae-prefs input[type=text]{border:1px solid var(--dsw-alias-settings-card-stroke);border-radius:9px;padding:6px 11px;background:var(--dsw-alias-bg-base);color:inherit;font:inherit;max-width:100%;min-width:0;box-sizing:border-box}\n.ae-prefs button,.ae-prefs select{cursor:pointer}\n.ae-prefs button:first-child{background:var(--dsw-alias-label-primary);color:var(--dsw-alias-bg-base)}\n.ae-prefs button:hover{opacity:.8}\n.ae-prefs :focus-visible{outline:2px solid var(--dsw-alias-label-primary);outline-offset:2px}\n.ae-prefs input:disabled{opacity:.5}\n.ae-prefs .ae-warn{color:var(--dsw-alias-state-warn-label)}\n");
+    return createPlugin(require('react'),".ae-flight{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;border:none;margin:0;padding:0;background:#01040b;color:#bdeaff;pointer-events:auto;overflow:hidden;box-sizing:border-box;cursor:pointer;-webkit-app-region:no-drag;user-select:none;z-index:1220;color-scheme:dark}\n.ae-flight::backdrop{background:transparent}\n.ae-flight{isolation:isolate}\n.ae-flight canvas{display:block;width:100%;height:100%;pointer-events:none}\n.ae-flight canvas.ae-glass{position:absolute;inset:0;pointer-events:none;width:100%;height:100%;z-index:1}\n.ae-flight{--ae-light:#a0e9ff;--ae-gold:#ffda93;cursor:default;outline:none}\n.ae-flight button{appearance:none;position:absolute;z-index:2;cursor:pointer;border:0;border-radius:0;background:transparent;box-shadow:none;color:var(--ae-light);text-shadow:0 2px 5px #000,0 0 13px #071b35;font:500 13px/1.4 Consolas,'Microsoft YaHei',sans-serif;letter-spacing:.18em;min-height:44px}\n.ae-flight button.ae-action[hidden]{display:none}\n.ae-flight button:focus-visible{outline:1px dashed var(--ae-light);outline-offset:3px}\n.ae-flight button:hover,.ae-flight button:focus-visible{color:white;text-shadow:0 0 12px var(--ae-gold),0 1px 4px black}\n.ae-flight .ae-skip{right:3%;bottom:max(1.6%,env(safe-area-inset-bottom));padding:0 12px}\n.ae-flight .ae-skip:before{content:'';display:inline-block;width:26px;height:7px;margin-right:12px;transform:skewX(-32deg);background:repeating-linear-gradient(90deg,currentColor 0 2px,transparent 2px 6px);mask-image:linear-gradient(90deg,transparent,#000)}\n.ae-flight .ae-action{left:50%;bottom:max(8%,48px);transform:translateX(-50%);padding:5px 0 7px;display:grid;justify-items:center;gap:5px;width:max-content;max-width:92%;font:600 clamp(19px,2.45vh,32px)/1.3 'Songti SC','STSong','SimSun',Georgia,serif;letter-spacing:.32em;text-indent:.32em;color:#fff1cc;text-shadow:0 2px 5px black,0 0 17px #ffa33f88}\n.ae-flight .ae-action:disabled{opacity:1;cursor:default;pointer-events:none}\n.ae-flight .ae-action:before{content:attr(data-key);font:600 14px/1.3 Consolas,'Microsoft YaHei',sans-serif;letter-spacing:.22em;text-indent:.22em;color:var(--ae-light)}\n\n.ae-flight .ae-action:after{content:'';height:7px;width:min(68vw,440px);max-width:100%;background:linear-gradient(90deg,transparent,var(--ae-gold)) left center/calc(var(--left,100%) * .46) 1px no-repeat,linear-gradient(270deg,transparent,var(--ae-gold)) right center/calc(var(--left,100%) * .46) 1px no-repeat,radial-gradient(circle,var(--ae-gold) 2px,transparent 3px) center/8px 7px no-repeat,repeating-linear-gradient(90deg,#ffd98e66 0 1px,transparent 1px 8px) center/100% 3px no-repeat;mask-image:linear-gradient(90deg,transparent,#000 19% 81%,transparent)}\n.ae-flight[data-spectrum=solar]{--ae-light:#ffc987}\n.ae-flight[data-spectrum=violet]{--ae-light:#dcbcff}\n@media(max-height:480px){.ae-flight .ae-action{bottom:42px;gap:0;font-size:17px}.ae-flight .ae-skip{bottom:0}}\n@media(max-width:540px){.ae-flight .ae-skip{right:1%;bottom:0;font-size:12px}}\n.ae-wall{position:fixed;inset:0;width:100%;height:100%;pointer-events:none!important;user-select:none;mask-image:radial-gradient(circle at center,#0009, #000 32vmin);background:radial-gradient(ellipse at 50% 50%,#34146180,transparent 52%),radial-gradient(ellipse at left bottom,#1686a888,transparent 45%)}\n.ae-wall[data-spectrum=solar]{background:radial-gradient(ellipse at 50% 50%,#93371196,transparent 55%)}\n.ae-wall[data-spectrum=violet]{background:radial-gradient(ellipse at 50% 50%,#6619ae96,transparent 55%)}\n.ae-prefs{max-width:720px;display:flex;flex-direction:column;gap:12px;color:var(--dsw-alias-label-primary);font-size:14px;line-height:22px;padding-bottom:16px}\n.ae-prefs h2{font-size:16px;line-height:24px;font-weight:500;margin:0}\n.ae-prefs p,.ae-prefs output{color:var(--dsw-alias-label-tertiary);font-size:13px;line-height:20px;margin:0}\n.ae-prefs .ae-box{display:grid;gap:14px;border:.5px solid var(--dsw-alias-settings-card-stroke);border-radius:14px;background:var(--dsw-alias-settings-card-fill);padding:14px}\n.ae-prefs .ae-actions,.ae-prefs label,.ae-prefs .ae-slider{display:flex;align-items:center;flex-wrap:wrap;gap:10px}\n.ae-prefs label{justify-content:space-between}\n.ae-prefs .ae-slider{font:12px monospace;flex-wrap:nowrap;max-width:100%}\n.ae-prefs input[type=range]{width:128px;max-width:55vw;cursor:pointer}\n.ae-prefs input[type=checkbox]{width:18px;height:18px;cursor:pointer}\n.ae-prefs button,.ae-prefs select,.ae-prefs input[type=text]{border:1px solid var(--dsw-alias-settings-card-stroke);border-radius:9px;padding:6px 11px;background:var(--dsw-alias-bg-base);color:inherit;font:inherit;max-width:100%;min-width:0;box-sizing:border-box}\n.ae-prefs button,.ae-prefs select{cursor:pointer}\n.ae-prefs button:first-child{background:var(--dsw-alias-label-primary);color:var(--dsw-alias-bg-base)}\n.ae-prefs button:hover{opacity:.8}\n.ae-prefs :focus-visible{outline:2px solid var(--dsw-alias-label-primary);outline-offset:2px}\n.ae-prefs input:disabled{opacity:.5}\n.ae-prefs .ae-warn{color:var(--dsw-alias-state-warn-label)}\n");
   }
 });

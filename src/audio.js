@@ -39,7 +39,7 @@ export function createAudio(opts = {}) {
   let seed=117
   const noise=()=>(seed=(Math.imul(seed,1664525)+1013904223)>>>0)/2147483648-1
   const clock = () => globalThis.performance?.now() ?? Date.now()
-  const started = clock()
+  let started = clock(), pausedAt=null
   let playCue, pending
   function schedule(elapsed) {
     const now = context.currentTime
@@ -264,7 +264,7 @@ export function createAudio(opts = {}) {
   }
   // Never queue the score on a frozen clock. Unlocking joins the current scene.
   function ready() {
-    if (disposed || context.state !== 'running') return
+    if (disposed || pausedAt!==null || context.state !== 'running') return
     const elapsed = (clock() - started) / 1000
     if (elapsed >= duration - .05) return dispose()
     blocked = false
@@ -286,7 +286,18 @@ export function createAudio(opts = {}) {
     pending = { index, time: (clock() - started) / 1000 }
     resume()
   }
-  timers.push(globalThis.setTimeout(dispose, (duration + 1.2) * 1000))
+  function hold(){
+    if(disposed||pausedAt!==null)return
+    pausedAt=clock()
+    try { context.suspend().catch(()=>{}) } catch {}
+  }
+  function unhold(){
+    if(disposed||pausedAt===null)return
+    started+=clock()-pausedAt;pausedAt=null
+    // Queue resume even if the preceding suspend is still in flight.
+    try { Promise.resolve(context.resume()).then(ready,()=>{blocked=true}) } catch {blocked=true}
+  }
+  timers.push(globalThis.setTimeout(dispose, (duration + (settings.interactive?30:0) + 1.2) * 1000))
   resume()
-  return { dispose, cue, blocked: () => blocked }
+  return { dispose, cue, hold, unhold, blocked: () => blocked }
 }

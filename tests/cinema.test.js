@@ -54,7 +54,7 @@ test('offline player accepts clicks on the skip button and includes both layers'
 });
 
 import {activeGate,gates,skyFrame} from '../src/orbit.js';
-import {restoredPreferences} from '../src/core.js';
+import {restoredPreferences,gateClock} from '../src/core.js';
 test('wallpaper is centered and old brightness migrates only once',()=>{
   for(const [w,h] of [[1920,1080],[390,840],[3440,1440]]){
     const {x,y,r}=skyFrame(w,h);
@@ -73,4 +73,24 @@ test('wallpaper can remain off while activating the longer intro',()=>{
   const v=cinematicPreset({interactive:false,wallpaper:false,speed:4,strength:0});
   assert.equal(v.interactive,false);
   assert.deepEqual([v.wallpaper,v.speed,v.strength,v.duration],[false,1.5,.05,18]);
+});
+
+test('third cue waits exactly 30 seconds after its first displayed frame',()=>{
+  for(const ms of [8000,18000,32000]){
+    const clock=gateClock(ms,true),mark=ms*.53,first=mark+21;
+    assert.equal(clock(mark-1).waiting,false);
+    assert.equal(clock(first).remaining,30000);
+    assert.equal(clock(first+29999).elapsed,mark);
+    assert.equal(clock(first+30000).waiting,false);
+    assert.equal(clock(first+30001).elapsed,mark+1);
+    assert.equal(clock(ms+30021).elapsed,ms);
+  }
+});
+test('Enter releases once; early input and non-interactive playback never add a hold',()=>{
+  const clock=gateClock(18000,true);
+  clock(500,true);assert.equal(clock(9540).waiting,true);
+  assert.equal(clock(11540,true).end,20000);
+  assert.equal(clock(12000,true).elapsed,10000);
+  assert.equal(clock(20000).elapsed,18000);
+  assert.deepEqual(gateClock(18000,false)(12000),{elapsed:12000,waiting:false});
 });

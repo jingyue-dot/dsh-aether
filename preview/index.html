@@ -18,6 +18,7 @@
 .ae-flight .ae-skip{right:3%;bottom:max(1.6%,env(safe-area-inset-bottom));padding:0 12px}
 .ae-flight .ae-skip:before{content:'';display:inline-block;width:26px;height:7px;margin-right:12px;transform:skewX(-32deg);background:repeating-linear-gradient(90deg,currentColor 0 2px,transparent 2px 6px);mask-image:linear-gradient(90deg,transparent,#000)}
 .ae-flight .ae-action{left:50%;bottom:max(8%,48px);transform:translateX(-50%);padding:5px 0 7px;display:grid;justify-items:center;gap:5px;width:max-content;max-width:92%;font:600 clamp(19px,2.45vh,32px)/1.3 'Songti SC','STSong','SimSun',Georgia,serif;letter-spacing:.32em;text-indent:.32em;color:#fff1cc;text-shadow:0 2px 5px black,0 0 17px #ffa33f88}
+.ae-flight .ae-action:disabled{opacity:1;cursor:default;pointer-events:none}
 .ae-flight .ae-action:before{content:attr(data-key);font:600 14px/1.3 Consolas,'Microsoft YaHei',sans-serif;letter-spacing:.22em;text-indent:.22em;color:var(--ae-light)}
 
 .ae-flight .ae-action:after{content:'';height:7px;width:min(68vw,440px);max-width:100%;background:linear-gradient(90deg,transparent,var(--ae-gold)) left center/calc(var(--left,100%) * .46) 1px no-repeat,linear-gradient(270deg,transparent,var(--ae-gold)) right center/calc(var(--left,100%) * .46) 1px no-repeat,radial-gradient(circle,var(--ae-gold) 2px,transparent 3px) center/8px 7px no-repeat,repeating-linear-gradient(90deg,#ffd98e66 0 1px,transparent 1px 8px) center/100% 3px no-repeat;mask-image:linear-gradient(90deg,transparent,#000 19% 81%,transparent)}
@@ -52,7 +53,7 @@ main select{background:#0b131c;border-color:#384856;border-radius:4px;padding:7p
 <label>画质 <select id="quality" aria-label="画质"><option value="ultra" selected>电影级</option><option value="auto">自动</option><option value="low">节能</option><option value="high">精细</option></select></label>
 <label><input id="sound" type="checkbox" checked> 合成音效</label>
 <button id="go">播放启动序列</button>
-<output id="result" aria-live="polite">点击播放；点击提示操作，或按 Esc 跳过 · 按系统偏好减少动态效果</output>
+<output id="result" aria-live="polite">前两段可点击，星门按回车开启或等待 30 秒 · Esc 跳过</output>
 </main>
 <dialog class="ae-flight" aria-label="AETHER 3.1 星门回响"><canvas aria-hidden="true"></canvas><canvas class="ae-glass" aria-hidden="true"></canvas><button class="ae-action" hidden aria-live="polite"></button><button class="ae-skip">跳过   ESC</button></dialog>
 <script>
@@ -60,8 +61,8 @@ main select{background:#0b131c;border-color:#384856;border-radius:4px;padding:7p
 // src/messages.js
 const messages = {
   zh: {
-    keySpace:'按空格或轻触',keyRight:'→ 右方向键',keyEnter:'回车',awake:'星尘已唤醒',aligned:'星轨已校准',opening:'星门展开',
-    nav:'AETHER 3.1 · 星门回响', intro:'按空格唤醒、→ 校准、回车开启星门，也可以点击操作提示。超时自动接续，Esc 跳过。',
+    keySpace:'按空格或轻触',keyRight:'→ 右方向键',keyEnter:'回车 · 自动开启倒计时',awake:'星尘已唤醒',aligned:'星轨已校准',opening:'星门展开',
+    nav:'AETHER 3.1 · 星门回响', intro:'按空格唤醒、→ 校准、回车开启星门，前两段可点击，第三段等待回车，30 秒后自动开启，Esc 跳过。',
     interactive:'三段交互',wake:'唤醒星尘',align:'校准星轨',openGate:'开启星门',wallpaper:'动态壁纸',strength:'壁纸可见度',speed:'星轨速度',wallHint:'壁纸独立于启动动画。切到后台暂停，减少动态效果时显示静态星图。',
     hint:'预览会尝试播放音效；若浏览器阻止声音，序列仍会完整播放。请只启用一套自动开场。',
     replay:'重播动画',reset:'恢复默认',saved:'已保存',temporary:'本地存储不可用，仅本次有效',
@@ -76,8 +77,8 @@ const messages = {
     track:'序列',wave:'波形',night:'夜深了，',morning:'早上好，',afternoon:'下午好，',evening:'晚上好，',commander:'指挥官',punctuation:'。'
   },
   en: {
-    keySpace:'SPACE OR TAP',keyRight:'→ RIGHT',keyEnter:'ENTER',awake:'Stardust awakened',aligned:'Orbit aligned',opening:'Gate opening',
-    nav:'AETHER 3.1 · Astral Echo', intro:'Space wakes the stars, → aligns the orbit, Enter opens the gate. Click the prompts or let them pass. Esc skips.',
+    keySpace:'SPACE OR TAP',keyRight:'→ RIGHT',keyEnter:'ENTER · AUTO IN',awake:'Stardust awakened',aligned:'Orbit aligned',opening:'Gate opening',
+    nav:'AETHER 3.1 · Astral Echo', intro:'Space wakes the stars, → aligns the orbit, Enter opens the gate. The first two cues accept clicks. The last waits for Enter or 30 seconds. Esc skips.',
     interactive:'Interactive cues',wake:'Awaken',align:'Align',openGate:'Open gate',wallpaper:'Live wallpaper',strength:'Visibility',speed:'Orbit speed',wallHint:'Wallpaper runs independently, pauses in the background and respects reduced motion.',
     hint:'Preview attempts sound playback; if the browser blocks audio, the sequence still runs to completion. Use one automatic intro at a time.',
     replay:'Replay intro',reset:'Restore defaults',saved:'Saved',temporary:'Storage unavailable; changes apply to this page only',
@@ -979,7 +980,7 @@ function createAudio(opts = {}) {
   let seed=117
   const noise=()=>(seed=(Math.imul(seed,1664525)+1013904223)>>>0)/2147483648-1
   const clock = () => globalThis.performance?.now() ?? Date.now()
-  const started = clock()
+  let started = clock(), pausedAt=null
   let playCue, pending
   function schedule(elapsed) {
     const now = context.currentTime
@@ -1204,7 +1205,7 @@ function createAudio(opts = {}) {
   }
   // Never queue the score on a frozen clock. Unlocking joins the current scene.
   function ready() {
-    if (disposed || context.state !== 'running') return
+    if (disposed || pausedAt!==null || context.state !== 'running') return
     const elapsed = (clock() - started) / 1000
     if (elapsed >= duration - .05) return dispose()
     blocked = false
@@ -1226,9 +1227,20 @@ function createAudio(opts = {}) {
     pending = { index, time: (clock() - started) / 1000 }
     resume()
   }
-  timers.push(globalThis.setTimeout(dispose, (duration + 1.2) * 1000))
+  function hold(){
+    if(disposed||pausedAt!==null)return
+    pausedAt=clock()
+    try { context.suspend().catch(()=>{}) } catch {}
+  }
+  function unhold(){
+    if(disposed||pausedAt===null)return
+    started+=clock()-pausedAt;pausedAt=null
+    // Queue resume even if the preceding suspend is still in flight.
+    try { Promise.resolve(context.resume()).then(ready,()=>{blocked=true}) } catch {blocked=true}
+  }
+  timers.push(globalThis.setTimeout(dispose, (duration + (settings.interactive?30:0) + 1.2) * 1000))
   resume()
-  return { dispose, cue, blocked: () => blocked }
+  return { dispose, cue, hold, unhold, blocked: () => blocked }
 }
 
 // src/core.js
@@ -1287,7 +1299,19 @@ function sceneAt(p) {
   return [0.09,0.31,0.52,0.72,0.91,Infinity].findIndex(end => p < end);
 }
 
-// One monotonic clock for all tracks. A late or hidden frame can never extend the intro.
+// Only the third cue holds film time. Ambient effects use wall time.
+function gateClock(ms,enabled){
+  const mark=.53*ms;
+  let arrival=null, release=null;
+  return (now,enter=false)=>{
+    if(enabled && arrival===null && now>=mark)arrival=now;
+    if(arrival===null)return {elapsed:now,waiting:false};
+    const deadline=arrival+30000;
+    if(release===null&&(enter||now>=deadline))release=Math.min(now,deadline);
+    return {elapsed:mark+(release===null?0:Math.max(0,now-release)),waiting:release===null,
+      remaining:Math.max(0,deadline-now),end:ms-mark+(release??deadline)};
+  };
+}
 function play(canvas, options, t, finish) {
   const opts = normalize(options);
   opts.reduced ||= !!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -1296,9 +1320,23 @@ function play(canvas, options, t, finish) {
   let done = false, frame, timer, renderer, audio, flat = false;
   const panel=canvas.parentElement, action=panel.querySelector('.ae-action');
   let current=-1, completed=-1, lastPulse=-Infinity, start;
+  const clock=gateClock(ms,opts.interactive&&!opts.reduced);
+  let holding=false;
+  function arm(end){
+    clearTimeout(timer);
+    timer=setTimeout(()=>close('complete'),Math.max(0,start+end-performance.now())+250);
+  }
+  function open(now){
+    if(!holding||done)return;
+    const state=clock(now-start,true);
+    holding=false;completed=2;current=-1;lastPulse=now;
+    action.hidden=true;panel.focus({preventScroll:true});arm(state.end);
+    try{audio?.unhold?.();audio?.cue?.(2);}catch{}
+  }
   function press(){
-    if(done || current<0 || activeGate((performance.now()-start)/ms,completed)!==current)return;
-    completed=current; current=-1; lastPulse=performance.now();
+    const now=performance.now();
+    if(done || current<0 || current===2 || activeGate((now-start)/ms,completed)!==current)return;
+    completed=current; current=-1; lastPulse=now;
     action.hidden=true; panel.focus({preventScroll:true});
     try{audio?.cue?.(completed);}catch{}
   }
@@ -1306,6 +1344,7 @@ function play(canvas, options, t, finish) {
     if(e.ctrlKey||e.metaKey||e.altKey||e.isComposing||![' ','ArrowRight','Enter'].includes(e.key))return;
     if(e.target.closest?.('.ae-skip') && e.key!=='ArrowRight')return;
     e.preventDefault();e.stopPropagation();
+    if(holding){if(e.key==='Enter'&&!e.repeat)open(performance.now());return;}
     if(!e.repeat && (gates[current]?.[2]===e.key || (e.target===action && e.key!=='ArrowRight')))press();
   }
   const close = (reason) => {
@@ -1339,28 +1378,33 @@ function play(canvas, options, t, finish) {
     }
     panel.dataset.spectrum=opts.theme;
     start=performance.now();
+    action.disabled=false;
     action.addEventListener('click',press);
     panel.addEventListener('keydown',keydown,true);
     panel.focus({preventScroll:true});
-    timer = setTimeout(() => close('complete'), ms + 250);
+    arm(ms+(opts.interactive&&!opts.reduced?30000:0));
     const interval = opts.quality === 'low' ? 32 : 10;
     let last = -Infinity;
     function tick(now) {
       if (done) return;
       try {
-        const elapsed = Math.max(0,now-start);
+        const real=Math.max(0,now-start), state=clock(real);
+        if(state.waiting&&!holding){
+          holding=true;panel.focus({preventScroll:true});arm(state.end);try{audio?.hold?.();}catch{}
+        }else if(holding&&!state.waiting)open(now);
+        const elapsed=state.elapsed;
         if (elapsed >= ms) return close('complete');
         if (now-last >= interval) {
           last = now;
           const p = opts.reduced ? .84 : elapsed/ms;
           const shot=renderer.draw(p);
-          shot.time=elapsed/1000;
+          shot.time=real/1000;
           shot.pulse=Math.max(0,1-(now-lastPulse)/1150);
           shot.stage=completed;
           shot.since=(now-lastPulse)/1000;
-          const next=opts.interactive&&!opts.reduced?activeGate(p,completed):-1;
+          const next=holding?2:opts.interactive&&!opts.reduced?activeGate(p,completed):-1;
           if(next!==current){
-            current=next; action.hidden=next<0;
+            current=next; action.hidden=next<0;action.disabled=next===2;
             if(next>=0){
               const label=t(gates[next][3]);
               action.textContent=label;
@@ -1369,7 +1413,10 @@ function play(canvas, options, t, finish) {
               action.setAttribute('aria-keyshortcuts',['Space','ArrowRight','Enter'][next]);
             }
           }
-          if(current>=0)action.style.setProperty('--left',100*(gates[current][1]-p)/(gates[current][1]-gates[current][0])+'%');
+          if(holding){
+            action.dataset.key=t('keyEnter')+'  ·  '+Math.ceil(state.remaining/1000)+' s';
+            action.style.setProperty('--left',state.remaining/300+'%');
+          }else if(current>=0)action.style.setProperty('--left',100*(gates[current][1]-p)/(gates[current][1]-gates[current][0])+'%');
           shot.prompt=current>=0;
           flat=shot.flat;
           paintHud(shot);
