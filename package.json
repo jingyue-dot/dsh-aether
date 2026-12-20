@@ -1,0 +1,30 @@
+{
+  "name": "dsh-aether",
+  "version": "3.1.1",
+  "description": "AETHER · Interactive astral gates and live wallpaper for DeepSeek Harness",
+  "keywords": ["deepseek-harness", "dsh-plugin", "splash", "startup", "webgl2", "web-audio"],
+  "license": "MIT",
+  "type": "module",
+  "main": "./index.js",
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./package.json": "./package.json",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
+  },
+  "files": ["index.js", "client.js", "icon.svg", "cordis.patch.yml", "locale/*.json", "docs", "preview/index.html", "README_EN.md", "CHANGELOG.md", "THIRD_PARTY_NOTICES.md"],
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "test": "node --check index.js && node --check client.js && node --test tests/*.test.js",
+    "check": "node scripts/build.mjs --check && npm test"
+  },
+  "dsh": {
+    "bundle": { "patch": "./cordis.patch.yml" },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": ["@deepseek-ai/dsh-client-ui-layout", "@deepseek-ai/dsh-client-ui-settings", "@deepseek-ai/dsh-client-locale"]
+    }
+  }
+}

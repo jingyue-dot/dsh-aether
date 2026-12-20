@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 36 36" fill="none">
+  <defs>
+    <linearGradient id="aether-alloy" x1="6" y1="4" x2="28" y2="32" gradientUnits="userSpaceOnUse"><stop stop-color="#20BFD6"/><stop offset=".56" stop-color="#3372B6"/><stop offset="1" stop-color="#6488AE"/></linearGradient>
+    <radialGradient id="aether-lens"><stop stop-color="#E9FFFF"/><stop offset=".45" stop-color="#3CE6FA"/><stop offset="1" stop-color="#2271CE"/></radialGradient>
+  </defs>
+  <circle cx="18" cy="18" r="13.25" stroke="url(#aether-alloy)" stroke-width="2.5" stroke-dasharray="11.2 2.675" transform="rotate(6 18 18)"/>
+  <path fill="url(#aether-alloy)" fill-rule="evenodd" d="M18 7.5 27.1 12.75V23.25L18 28.5 8.9 23.25V12.75ZM18 10.7 11.7 14.35V21.65L18 25.3 24.3 21.65V14.35Z"/>
+  <circle cx="18" cy="18" r="4.95" fill="url(#aether-lens)"/>
+</svg>

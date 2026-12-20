@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>AETHER 3.1 · 离线放映室</title>
+<style>
+/* FLIGHT_CSS */
+body{margin:0;display:grid;place-items:center;min-height:100dvh;font:15px/1.6 system-ui,sans-serif;background:radial-gradient(ellipse at 50% 33%,#172734,#070c12 54%,#020305 91%);color:#f4f7fa}
+main{width:min(870px,90vw);padding:42px 0;text-align:center}
+h1{font-size:clamp(32px,7vw,82px);margin:.3em 0}
+small{font:12px monospace;letter-spacing:.25em}
+main button,main select{font:inherit;border:1px solid;color:inherit;padding:10px 16px;margin:6px;cursor:pointer}
+label{display:inline-flex;align-items:center;gap:8px;margin:5px 10px}
+output{display:block;min-height:1.6em;margin-top:20px}
+main :focus-visible{outline:2px solid #a5edff;outline-offset:3px}
+main:before,main:after{content:"";display:block;height:1px;background:linear-gradient(90deg,transparent,#68879c80,#a4cfe4,#68879c80,transparent);margin:34px 0}
+small{color:#b2c7d6}h1{font-family:system-ui,sans-serif;font-weight:240;letter-spacing:.36em;text-indent:.36em}p{color:#b3c4d2;letter-spacing:.14em;margin:0 0 40px}
+.tag{color:#dbaa72;font:11px/2 ui-monospace,monospace;letter-spacing:.28em;margin-bottom:14px}
+main select{background:#0b131c;border-color:#384856;border-radius:4px;padding:7px 10px}main button{display:block;margin:24px auto 0;min-width:218px;letter-spacing:.14em;border:1px solid #e2f1fa;border-radius:4px;background:linear-gradient(#f2f8fa,#b5c8d3);color:#0d1820;font-weight:500;box-shadow:0 0 36px #8bb8dc1c}main button:hover{background:#fff}label,output{color:#a0b2bf;font-size:13px}main input{accent-color:#b7d5e9}
+</style>
+<canvas id="sky" class="ae-wall" aria-hidden="true"></canvas>
+<main style="position:relative">
+<small>DSH &nbsp; / &nbsp; ASTRAL ECHO &nbsp; 03</small>
+<h1>AETHER</h1>
+<p>空格唤醒星尘 · → 校准星轨 · 回车开启星门</p>
+<div class="tag">OFFLINE SCREENING ROOM</div>
+<label>光谱 <select id="spectrum" aria-label="光谱"><option value="ice">冰蓝 · Aether</option><option value="solar">琥珀 · Solar</option><option value="violet">星紫 · Nebula</option></select></label>
+<label>画质 <select id="quality" aria-label="画质"><option value="ultra" selected>电影级</option><option value="auto">自动</option><option value="low">节能</option><option value="high">精细</option></select></label>
+<label><input id="sound" type="checkbox" checked> 合成音效</label>
+<button id="go">播放启动序列</button>
+<output id="result" aria-live="polite">点击播放；点击提示操作，或按 Esc 跳过 · 按系统偏好减少动态效果</output>
+</main>
+<dialog class="ae-flight" aria-label="AETHER 3.1 星门回响"><canvas aria-hidden="true"></canvas><canvas class="ae-glass" aria-hidden="true"></canvas><button class="ae-action" hidden aria-live="polite"></button><button class="ae-skip">跳过   ESC</button></dialog>
+<script>
+'use strict';
+/* FLIGHT_CODE */
+const stage=document.querySelector('dialog'), result=document.getElementById('result');
+let stopPlayback,clearSky;
+const spectrum=document.getElementById('spectrum');
+function sky(){clearSky?.();document.getElementById('sky').style.opacity=defaults.strength;clearSky=mountSky(document.getElementById('sky'),{...defaults,theme:spectrum.value});}
+spectrum.onchange=sky;sky();
+document.getElementById('go').onclick=()=>{
+  stage.showModal();
+  const options={theme:document.getElementById('spectrum').value,quality:document.getElementById('quality').value,duration:defaults.duration,sound:document.getElementById('sound').checked,volume:defaults.volume};
+  stopPlayback=play(stage.querySelector('canvas'),options,key=>messages.zh[key],reason=>{
+    stage.close();result.textContent=messages.zh[reason]||reason;
+  });
+};
+stage.querySelector('.ae-skip').onclick=()=>stopPlayback?.('skip');
+stage.oncancel=event=>{event.preventDefault();stopPlayback?.('skip');};
+</script>
+</html>
