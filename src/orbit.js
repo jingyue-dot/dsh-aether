@@ -1,9 +1,3 @@
-export const gates=[
-  [.09,.29,' ','wake'],[.32,.51,'ArrowRight','align'],[.53,.715,'Enter','openGate']
-];
-export function activeGate(p,completed){
-  return gates.findIndex(([start,end],i)=>i>completed && p>=start && p<end);
-}
 export function skyFrame(w,h){
   return {x:w*.5,y:h*.5,r:Math.min(w*.43,h*.395)};
 }

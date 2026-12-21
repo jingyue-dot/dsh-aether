@@ -297,7 +297,7 @@ export function createAudio(opts = {}) {
     // Queue resume even if the preceding suspend is still in flight.
     try { Promise.resolve(context.resume()).then(ready,()=>{blocked=true}) } catch {blocked=true}
   }
-  timers.push(globalThis.setTimeout(dispose, (duration + (settings.interactive?30:0) + 1.2) * 1000))
+  timers.push(globalThis.setTimeout(dispose, (duration + 1.2) * 1000 + (settings.interactive ? maxWait : 0)))
   resume()
   return { dispose, cue, hold, unhold, blocked: () => blocked }
 }

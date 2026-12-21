@@ -2,7 +2,7 @@
 
 [中文](README.md) · [MIT](LICENSE)
 
-An 18-second journey from a mechanical iris to an original celestial gate. Press Space, Right Arrow and Enter when prompted, or tap the first two controls. The final cue waits up to 30 extra seconds for Enter before opening automatically. The gate settles into a centered, click-through wallpaper at 52% opacity. Adjust its visibility and speed independently.
+An 18-second journey from a mechanical iris to an original celestial gate. Press Space, Right Arrow and Enter when prompted, or tap the first two controls. Each of the first two pauses lasts up to 10 seconds. The final cue waits up to 30 extra seconds for Enter before opening automatically. The gate settles into a centered, click-through wallpaper at 52% opacity. Adjust its visibility and speed independently.
 
 ## Try it
 

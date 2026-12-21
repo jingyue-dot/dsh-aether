@@ -53,8 +53,8 @@ test('offline player accepts clicks on the skip button and includes both layers'
   assert.doesNotMatch(page,/<script\s+src|<link\s+.*href|FLIGHT_CODE|FLIGHT_CSS/);
 });
 
-import {activeGate,gates,skyFrame} from '../src/orbit.js';
-import {restoredPreferences,gateClock} from '../src/core.js';
+import {skyFrame} from '../src/orbit.js';
+import {restoredPreferences,gateClock,gates,maxWait} from '../src/core.js';
 test('wallpaper is centered and old brightness migrates only once',()=>{
   for(const [w,h] of [[1920,1080],[390,840],[3440,1440]]){
     const {x,y,r}=skyFrame(w,h);
@@ -65,32 +65,53 @@ test('wallpaper is centered and old brightness migrates only once',()=>{
   assert.equal(restoredPreferences({strength:.4}).strength,.4);
   assert.equal(normalize({strength:1}).strength,.85);
 });
-test('three cues expire and cannot be replayed by holding the key',()=>{
-  gates.forEach(([a,b],i)=>{assert.equal(activeGate(a,i-1),i);assert.equal(activeGate(a,i),-1);assert.equal(activeGate(b,i-1),-1)});
-  assert.equal(activeGate(.64,-1),2);
-});
+
 test('wallpaper can remain off while activating the longer intro',()=>{
   const v=cinematicPreset({interactive:false,wallpaper:false,speed:4,strength:0});
   assert.equal(v.interactive,false);
   assert.deepEqual([v.wallpaper,v.speed,v.strength,v.duration],[false,1.5,.05,18]);
 });
 
-test('third cue waits exactly 30 seconds after its first displayed frame',()=>{
+test('each cue gets its full 10/10/30 seconds from the displayed frame',()=>{
+  assert.equal(maxWait,50000);
   for(const ms of [8000,18000,32000]){
-    const clock=gateClock(ms,true),mark=ms*.53,first=mark+21;
-    assert.equal(clock(mark-1).waiting,false);
-    assert.equal(clock(first).remaining,30000);
-    assert.equal(clock(first+29999).elapsed,mark);
-    assert.equal(clock(first+30000).waiting,false);
-    assert.equal(clock(first+30001).elapsed,mark+1);
-    assert.equal(clock(ms+30021).elapsed,ms);
+    const clock=gateClock(ms,true);
+    let offset=0;
+    for(const [i,wait] of [10000,10000,30000].entries()){
+      const mark=ms*gates[i].at, first=mark+offset+21;
+      assert.equal(clock(first-22).waiting,false);
+      assert.equal(clock(first).remaining,wait);
+      assert.equal(clock(first+wait-1).elapsed,mark);
+      assert.equal(clock(first+wait).released,i);
+      assert.equal(clock(first+wait+1).elapsed,mark+1);
+      offset+=wait+21;
+    }
+    assert.equal(clock(ms+offset).elapsed,ms);
   }
 });
-test('Enter releases once; early input and non-interactive playback never add a hold',()=>{
+test('correct keys release immediately; early, wrong and duplicate keys do not advance',()=>{
   const clock=gateClock(18000,true);
-  clock(500,true);assert.equal(clock(9540).waiting,true);
-  assert.equal(clock(11540,true).end,20000);
-  assert.equal(clock(12000,true).elapsed,10000);
-  assert.equal(clock(20000).elapsed,18000);
-  assert.deepEqual(gateClock(18000,false)(12000),{elapsed:12000,waiting:false});
+  assert.equal(clock(100,' ').waiting,false);
+  let offset=0;
+  for(const [i,key] of [' ','ArrowRight','Enter'].entries()){
+    const now=18000*gates[i].at+offset;
+    assert.equal(clock(now).index,i);
+    assert.equal(clock(now+10,i===2?'tap':'Enter').waiting,true);
+    assert.equal(clock(now+800,key).released,i);
+    assert.equal(clock(now+801,key).released,undefined);
+    offset+=800;
+  }
+  assert.equal(clock(20400).elapsed,18000);
+});
+test('tap the first two cues, then let Enter time out',()=>{
+  const clock=gateClock(18000,true);
+  clock(1620);assert.equal(clock(2620,'tap').released,0);
+  clock(6760);assert.equal(clock(8760,'tap').released,1);
+  assert.equal(clock(12540).remaining,30000);
+  assert.equal(clock(42540).end,51000);
+  assert.equal(clock(51000).elapsed,18000);
+});
+test('non-interactive playback never pauses',()=>{
+  const clock=gateClock(18000,false);
+  for(const now of [1620,5760,9540,18000])assert.deepEqual(clock(now),{elapsed:now,waiting:false});
 });
