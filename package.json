@@ -1,6 +1,6 @@
 {
   "name": "dsh-aether",
-  "version": "3.1.2",
+  "version": "3.2.0",
   "description": "AETHER · Interactive astral gates and live wallpaper for DeepSeek Harness",
   "keywords": ["deepseek-harness", "dsh-plugin", "splash", "startup", "webgl2", "web-audio"],
   "license": "MIT",

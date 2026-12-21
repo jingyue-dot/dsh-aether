@@ -3,7 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="dark">
-<title>AETHER 3.1 · 离线放映室</title>
+<title>AETHER 3.2 · 离线放映室</title>
 <style>
 .ae-flight{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;border:none;margin:0;padding:0;background:#01040b;color:#bdeaff;pointer-events:auto;overflow:hidden;box-sizing:border-box;cursor:pointer;-webkit-app-region:no-drag;user-select:none;z-index:1220;color-scheme:dark}
 .ae-flight::backdrop{background:transparent}
@@ -42,8 +42,10 @@ main:before,main:after{content:"";display:block;height:1px;background:linear-gra
 small{color:#b2c7d6}h1{font-family:system-ui,sans-serif;font-weight:240;letter-spacing:.36em;text-indent:.36em}p{color:#b3c4d2;letter-spacing:.14em;margin:0 0 40px}
 .tag{color:#dbaa72;font:11px/2 ui-monospace,monospace;letter-spacing:.28em;margin-bottom:14px}
 main select{background:#0b131c;border-color:#384856;border-radius:4px;padding:7px 10px}main button{display:block;margin:24px auto 0;min-width:218px;letter-spacing:.14em;border:1px solid #e2f1fa;border-radius:4px;background:linear-gradient(#f2f8fa,#b5c8d3);color:#0d1820;font-weight:500;box-shadow:0 0 36px #8bb8dc1c}main button:hover{background:#fff}label,output{color:#a0b2bf;font-size:13px}main input{accent-color:#b7d5e9}
+#view{position:fixed;right:16px;bottom:16px;z-index:2;background:#071326dd;border:1px solid #8db6d866;border-radius:6px;color:#ddf5ff;padding:10px 14px;cursor:pointer}
 </style>
 <canvas id="sky" class="ae-wall" aria-hidden="true"></canvas>
+<button id="view" aria-pressed="false">只看星门背景 2.0</button>
 <main style="position:relative">
 <small>DSH &nbsp; / &nbsp; ASTRAL ECHO &nbsp; 03</small>
 <h1>AETHER</h1>
@@ -55,22 +57,22 @@ main select{background:#0b131c;border-color:#384856;border-radius:4px;padding:7p
 <button id="go">播放启动序列</button>
 <output id="result" aria-live="polite">前两段可点击，星门按回车开启或等待 30 秒 · Esc 跳过</output>
 </main>
-<dialog class="ae-flight" aria-label="AETHER 3.1 星门回响"><canvas aria-hidden="true"></canvas><canvas class="ae-glass" aria-hidden="true"></canvas><button class="ae-action" hidden aria-live="polite"></button><button class="ae-skip">跳过   ESC</button></dialog>
+<dialog class="ae-flight" aria-label="AETHER 3.2 星门回响"><canvas aria-hidden="true"></canvas><canvas class="ae-glass" aria-hidden="true"></canvas><button class="ae-action" hidden aria-live="polite"></button><button class="ae-skip">跳过   ESC</button></dialog>
 <script>
 'use strict';
 // src/messages.js
 const messages = {
   zh: {
     keySpace:'按空格或轻触',keyRight:'→ 右方向键',keyEnter:'回车 · 自动开启倒计时',awake:'星尘已唤醒',aligned:'星轨已校准',opening:'星门展开',
-    nav:'AETHER 3.1 · 星门回响', intro:'按空格唤醒、→ 校准、回车开启星门，前两段可点击，第三段等待回车，30 秒后自动开启，Esc 跳过。',
-    interactive:'三段交互',wake:'唤醒星尘',align:'校准星轨',openGate:'开启星门',wallpaper:'动态壁纸',strength:'壁纸可见度',speed:'星轨速度',wallHint:'壁纸独立于启动动画。切到后台暂停，减少动态效果时显示静态星图。',
+    nav:'AETHER 3.2 · 星门回响', intro:'按空格唤醒、→ 校准、回车开启星门，前两段可点击，第三段等待回车，30 秒后自动开启，Esc 跳过。',
+    interactive:'三段交互',wake:'唤醒星尘',align:'校准星轨',openGate:'开启星门',wallpaper:'动态壁纸',strength:'壁纸可见度',speed:'星轨速度',wallHint:'星门背景 2.0：符文与公式被吸入黑洞，星轨速度控制流速。切到后台暂停，减少动态效果时显示静态星图。',
     hint:'预览会尝试播放音效；若浏览器阻止声音，序列仍会完整播放。请只启用一套自动开场。',
     replay:'重播动画',reset:'恢复默认',saved:'已保存',temporary:'本地存储不可用，仅本次有效',
     complete:'播放完成',still:'已按减少动态效果设置显示静音定帧',fallback:'已播放兼容版 · 请检查 WebGL 2 与硬件加速',muted:'已播放 · 声音受限或音频设备不可用', skip:'已跳过', error:'画面初始化失败，已退出动画', escape:'跳过   ESC',
     mode:'播放时机',always:'每次加载界面',daily:'每天首次加载',once:'仅首次自动播放',manual:'仅手动重播',
     duration:'时长（秒）',theme:'光谱',ice:'冰蓝 · Aether',solar:'琥珀 · Solar',violet:'星紫 · Nebula',
     quality:'画质',auto:'自动',low:'节能',high:'精细',ultra:'电影级',density:'空气微尘与火星',glow:'辉光强度',hud:'工程标注',
-    preset:'星门预设',presetHint:'套用 AETHER 3.1 的画质、时长、音效与灯光默认值；保留播放模式、主题、问候和减少动态设置。',
+    preset:'星门预设',presetHint:'套用 AETHER 3.2 的画质、时长、音效与灯光默认值；保留播放模式、主题、问候和减少动态设置。',
     reduced:'减少动态效果',quiet:'系统的减少动态效果设置始终优先。也可以在这里单独开启，改为显示约一秒的静音定帧。',
     sound:'合成音效',volume:'音量',callsign:'称呼',welcome:'自定义问候',placeholder:'留空按本地时间问候',
     seed:'星海潜眠',converge:'星尘苏醒',orbit:'符环共振',scan:'星图展开',online:'星门开启',release:'星境驻留',
@@ -78,15 +80,15 @@ const messages = {
   },
   en: {
     keySpace:'SPACE OR TAP',keyRight:'→ RIGHT',keyEnter:'ENTER · AUTO IN',awake:'Stardust awakened',aligned:'Orbit aligned',opening:'Gate opening',
-    nav:'AETHER 3.1 · Astral Echo', intro:'Space wakes the stars, → aligns the orbit, Enter opens the gate. The first two cues accept clicks. The last waits for Enter or 30 seconds. Esc skips.',
-    interactive:'Interactive cues',wake:'Awaken',align:'Align',openGate:'Open gate',wallpaper:'Live wallpaper',strength:'Visibility',speed:'Orbit speed',wallHint:'Wallpaper runs independently, pauses in the background and respects reduced motion.',
+    nav:'AETHER 3.2 · Astral Echo', intro:'Space wakes the stars, → aligns the orbit, Enter opens the gate. The first two cues accept clicks. The last waits for Enter or 30 seconds. Esc skips.',
+    interactive:'Interactive cues',wake:'Awaken',align:'Align',openGate:'Open gate',wallpaper:'Live wallpaper',strength:'Visibility',speed:'Orbit speed',wallHint:'Wallpaper 2.0: orbit speed controls the falling runes and equations. Pauses in the background and respects reduced motion.',
     hint:'Preview attempts sound playback; if the browser blocks audio, the sequence still runs to completion. Use one automatic intro at a time.',
     replay:'Replay intro',reset:'Restore defaults',saved:'Saved',temporary:'Storage unavailable; changes apply to this page only',
     complete:'Playback complete',still:'Reduced motion · silent still',fallback:'Compatibility mode · check WebGL 2 and hardware acceleration',muted:'Playback complete · sound blocked or unavailable',skip:'Skipped',error:'Animation unavailable. Playback closed.',escape:'Skip   ESC',
     mode:'Play on',always:'Every page load',daily:'First load each day',once:'First automatic play only',manual:'Manual replay only',
     duration:'Duration (seconds)',theme:'Spectrum',ice:'Aether · Ice',solar:'Solar · Amber',violet:'Nebula · Violet',
     quality:'Quality',auto:'Automatic',low:'Low power',high:'Fine',ultra:'Cinematic',density:'Air motes & sparks',glow:'Light intensity',hud:'Engineering annotations',
-    preset:'Astral preset',presetHint:'Apply AETHER 3.1 quality, duration, sound and lighting defaults; keep playback mode, spectrum, greeting and reduced-motion settings.',
+    preset:'Astral preset',presetHint:'Apply AETHER 3.2 quality, duration, sound and lighting defaults; keep playback mode, spectrum, greeting and reduced-motion settings.',
     reduced:'Reduce motion',quiet:'System motion preferences are respected. Reduced mode shows a silent still for about one second.',
     sound:'Synthesized sound',volume:'Volume',callsign:'Call sign',welcome:'Custom greeting',placeholder:'Leave empty for time-based greetings',
     seed:'Sleeping sky',converge:'Stardust',orbit:'Resonance',scan:'Celestial map',online:'Gate opening',release:'Astral echo',
@@ -225,6 +227,63 @@ function createLoom(c,opts,plates){
   }
 }
 
+// Each letter follows the same orbit a fraction of a second after its leader.
+// Coordinates are relative to the centre, in CSS pixels.
+function infallPoint(w,h,r,angle,u){
+  const edge=Math.min(w/2/Math.abs(cos(angle)), h/2/Math.abs(sin(angle)))+36
+  const t=Math.max(0,Math.min(1,u)), horizon=.151*r
+  const d=edge-(edge-horizon)*(.58*t+.42*t*t)
+  const bend=.55*t*t+2.65*t**6
+  const a=angle+bend, radial=(edge-horizon)*(.58+.84*t)
+  const tangent=a-Math.atan2(d*(1.1*t+15.9*t**5),radial)
+  const near=ease(.51,.98,t)
+  return {speed:Math.hypot(radial,d*(1.1*t+15.9*t**5)),x:d*cos(a),y:d*sin(a),d,tangent,scale:1-.75*near*near,
+    alpha:ease(0,.052,t)*(1-ease(.89,1,t))}
+}
+
+function makeInfall(c,opts){
+  const formula=['E=mc²','F=GmM/r²','λ=h/p','E=hν','v=ωr','ΔxΔp≥ℏ/2','c=λν','p=mv']
+  // Hand-cut angular glyphs avoid relying on the system's Runic font coverage.
+  const runes=['M0 8V-8L5 -4L0 0','M-5 -6L0 0L5 -6M0 -8V8','M-4 -8V8M4 -8V8M-4 -4L4 4','M0 8V-8M-5 -2L0 -8L5 -2','M-5 7L5 -7M-5 -7L5 7','M-4 8L4 -1L-2 -2L3 -8','M0 -8L5 -1L0 5L-5 -1ZM-4 8L0 5L4 8','M0 8V-8M0 -1L5 -6M0 4L5 -1']
+  const signs=typeof Path2D==='function'?runes.map(s=>new Path2D(s)):[]
+  return (w,h,r,time,ice,base)=>{
+    const count=Math.min(22,Math.max(6,Math.round((opts.quality==='low'?8:Math.min(16,w/95))*(opts.density||1))))
+    const size=Math.max(.74,Math.min(1.55,r/355))
+    c.save();c.font='italic 18px Georgia, serif';c.textAlign='center';c.textBaseline='middle'
+    for(let i=0;i<count;i++){
+      const symbols=i%2===0 && signs.length, text=formula[(i>>1)%formula.length]
+      const n=symbols?8:text.length, period=12+(i*7%11)*.56
+      const phase=time/period+i*.618034, cycle=Math.floor(phase)
+      const a=i*2.39996+cycle*1.37
+      const span=1+.06*(n-1)
+      const age=(phase-cycle)*span, color=symbols?'#ffd28a':ice
+      const reverse=cos(infallPoint(w,h,r,a,.35).tangent)<0, points=[]
+      let u=age
+      c.beginPath()
+      for(let j=0;j<n;j++){
+        const q=infallPoint(w,h,r,a,u)
+        points.push(q)
+        u-=Math.min(.06,(symbols?18:15)*size*q.scale/Math.max(1,q.speed))
+        if(!q.alpha)continue
+        if(j===0)c.moveTo(q.x,q.y);else c.lineTo(q.x,q.y)
+      }
+      c.strokeStyle=color;c.globalAlpha=base*.13;c.lineWidth=.7*size;c.stroke()
+      for(let j=0;j<n;j++){
+        const q=points[j]
+        if(!q.alpha)continue
+        c.save();c.translate(q.x,q.y);c.rotate(q.tangent+(reverse?Math.PI:0))
+        c.scale(size*q.scale,size*q.scale)
+        c.globalAlpha=base*q.alpha*(.89-.38*j/n)
+        c.fillStyle=c.strokeStyle=j===0?'#fff4ce':color
+        if(symbols){c.lineWidth=1.45;c.stroke(signs[(i*3+j*5+cycle)%signs.length])}
+        else c.fillText(text[reverse?n-1-j:j],0,0)
+        c.restore()
+      }
+    }
+    c.restore()
+  }
+}
+
 function createAstral(c, opts = {}) {
   let seed = 74837
   const rand = () => (seed = seed * 16807 % 2147483647) / 2147483647
@@ -235,6 +294,7 @@ function createAstral(c, opts = {}) {
     engraving(path, i)
     return path
   })
+  const infall=makeInfall(c,opts)
   const loom=createLoom(c,opts,plates)
   return function paint({ w, h, x, y, r, p = 0, time = 0, pulse = 0, stage = -1, since = 0, wall = false }) {
     if (!(w > 0 && h > 0 && r > 0)) return
@@ -347,6 +407,17 @@ function createAstral(c, opts = {}) {
           c.moveTo(px, py - size * 4); c.lineTo(px, py + size * 4); c.stroke()
         }
       }
+      if(wall){
+        c.globalCompositeOperation='source-over'
+        halo(.46,1,[[0,'#010212'],[.355,'#010212'],[.39,'#060519ed'],[1,'#08071a00']])
+        c.globalCompositeOperation='lighter'
+        halo(.38,.76,[[0,blue+'00'],[.40,blue+'00'],[.46,ice+'a0'],[.5,purple+'63'],[1,blue+'00']])
+        arc(.17,white,.76,.003)
+        c.save();c.rotate(-.24);c.scale(1,.24)
+        for(let i=0;i<7;i++)arc(.25+i*.036,i%2?gold:ice,.48-i*.05,.009,time*.35+i*2.4,2.8)
+        c.restore()
+        c.save();c.scale(1/r,1/r);infall(w,h,r,time,ice,base);c.restore()
+      }
       if (hit) {
         // Each key changes a different part of the instrument.
         if(stage===0){
@@ -387,11 +458,12 @@ function activeGate(p,completed){
 function skyFrame(w,h){
   return {x:w*.5,y:h*.5,r:Math.min(w*.43,h*.395)};
 }
+const skyTimes=new WeakMap();
 function mountSky(canvas,opts){
   canvas.dataset.spectrum=opts.theme;
   const c=canvas.getContext('2d'); if(!c)return ()=>{};
   const paint=createAstral(c,opts), media=matchMedia('(prefers-reduced-motion: reduce)');
-  let frame, then=0,time=18;
+  let frame, then=0,time=skyTimes.get(canvas)??18;
   function draw(now){
     const still=media.matches||opts.reduced;
     if(document.hidden)return;
@@ -411,7 +483,7 @@ function mountSky(canvas,opts){
   restart();
   media.addEventListener('change',restart);window.addEventListener('resize',restart);
   document.addEventListener('visibilitychange',restart);
-  return ()=>{cancelAnimationFrame(frame);media.removeEventListener('change',restart);window.removeEventListener('resize',restart);document.removeEventListener('visibilitychange',restart);};
+  return ()=>{skyTimes.set(canvas,time);cancelAnimationFrame(frame);media.removeEventListener('change',restart);window.removeEventListener('resize',restart);document.removeEventListener('visibilitychange',restart);};
 }
 
 // src/foundry.js
@@ -1440,6 +1512,13 @@ let stopPlayback,clearSky;
 const spectrum=document.getElementById('spectrum');
 function sky(){clearSky?.();document.getElementById('sky').style.opacity=defaults.strength;clearSky=mountSky(document.getElementById('sky'),{...defaults,theme:spectrum.value});}
 spectrum.onchange=sky;sky();
+const view=document.getElementById('view'), menu=document.querySelector('main');
+view.onclick=()=>{
+  menu.hidden=!menu.hidden;
+  view.setAttribute('aria-pressed',String(menu.hidden));
+  view.textContent=menu.hidden?'返回放映室 · Esc':'只看星门背景 2.0';
+};
+window.addEventListener('keydown',e=>{if(menu.hidden&&e.key==='Escape')view.click();});
 document.getElementById('go').onclick=()=>{
   stage.showModal();
   const options={theme:document.getElementById('spectrum').value,quality:document.getElementById('quality').value,duration:defaults.duration,sound:document.getElementById('sound').checked,volume:defaults.volume};

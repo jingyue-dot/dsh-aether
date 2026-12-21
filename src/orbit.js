@@ -7,11 +7,12 @@ export function activeGate(p,completed){
 export function skyFrame(w,h){
   return {x:w*.5,y:h*.5,r:Math.min(w*.43,h*.395)};
 }
+const skyTimes=new WeakMap();
 export function mountSky(canvas,opts){
   canvas.dataset.spectrum=opts.theme;
   const c=canvas.getContext('2d'); if(!c)return ()=>{};
   const paint=createAstral(c,opts), media=matchMedia('(prefers-reduced-motion: reduce)');
-  let frame, then=0,time=18;
+  let frame, then=0,time=skyTimes.get(canvas)??18;
   function draw(now){
     const still=media.matches||opts.reduced;
     if(document.hidden)return;
@@ -31,5 +32,5 @@ export function mountSky(canvas,opts){
   restart();
   media.addEventListener('change',restart);window.addEventListener('resize',restart);
   document.addEventListener('visibilitychange',restart);
-  return ()=>{cancelAnimationFrame(frame);media.removeEventListener('change',restart);window.removeEventListener('resize',restart);document.removeEventListener('visibilitychange',restart);};
+  return ()=>{skyTimes.set(canvas,time);cancelAnimationFrame(frame);media.removeEventListener('change',restart);window.removeEventListener('resize',restart);document.removeEventListener('visibilitychange',restart);};
 }

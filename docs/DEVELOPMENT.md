@@ -45,9 +45,9 @@ npm pack
 ```sh
 git init -b main
 git add .
-git commit -m "Release AETHER 3.1.0"
+git commit -m "Release AETHER 3.2.0"
 git remote add origin https://github.com/YOUR_ACCOUNT/dsh-aether.git
 git push -u origin main
 ```
 
-替换 `YOUR_ACCOUNT` 为个人或组织账号。保留 `.github` 目录。工作流在推送和拉取请求时检查生成文件并打包。要发布版本，确保 `package.json` 版本与标签匹配并更新变更日志，再执行 `git tag v3.1.0` 和 `git push origin v3.1.0`。标签任务用 GitHub 自带令牌创建 Release 并上传 `.tgz`，不会自动发布到 npm。`release/` 仅保存本地交付副本，Git 默认忽略。
+替换 `YOUR_ACCOUNT` 为个人或组织账号。保留 `.github` 目录。工作流在推送和拉取请求时检查生成文件并打包。要发布版本，确保 `package.json` 版本与标签匹配并更新变更日志，再执行 `git tag v3.2.0` 和 `git push origin v3.2.0`。标签任务用 GitHub 自带令牌创建 Release 并上传 `.tgz`，不会自动发布到 npm。`release/` 仅保存本地交付副本，Git 默认忽略。

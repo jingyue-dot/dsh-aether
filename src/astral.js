@@ -128,6 +128,63 @@ function createLoom(c,opts,plates){
   }
 }
 
+// Each letter follows the same orbit a fraction of a second after its leader.
+// Coordinates are relative to the centre, in CSS pixels.
+export function infallPoint(w,h,r,angle,u){
+  const edge=Math.min(w/2/Math.abs(cos(angle)), h/2/Math.abs(sin(angle)))+36
+  const t=Math.max(0,Math.min(1,u)), horizon=.151*r
+  const d=edge-(edge-horizon)*(.58*t+.42*t*t)
+  const bend=.55*t*t+2.65*t**6
+  const a=angle+bend, radial=(edge-horizon)*(.58+.84*t)
+  const tangent=a-Math.atan2(d*(1.1*t+15.9*t**5),radial)
+  const near=ease(.51,.98,t)
+  return {speed:Math.hypot(radial,d*(1.1*t+15.9*t**5)),x:d*cos(a),y:d*sin(a),d,tangent,scale:1-.75*near*near,
+    alpha:ease(0,.052,t)*(1-ease(.89,1,t))}
+}
+
+function makeInfall(c,opts){
+  const formula=['E=mc²','F=GmM/r²','λ=h/p','E=hν','v=ωr','ΔxΔp≥ℏ/2','c=λν','p=mv']
+  // Hand-cut angular glyphs avoid relying on the system's Runic font coverage.
+  const runes=['M0 8V-8L5 -4L0 0','M-5 -6L0 0L5 -6M0 -8V8','M-4 -8V8M4 -8V8M-4 -4L4 4','M0 8V-8M-5 -2L0 -8L5 -2','M-5 7L5 -7M-5 -7L5 7','M-4 8L4 -1L-2 -2L3 -8','M0 -8L5 -1L0 5L-5 -1ZM-4 8L0 5L4 8','M0 8V-8M0 -1L5 -6M0 4L5 -1']
+  const signs=typeof Path2D==='function'?runes.map(s=>new Path2D(s)):[]
+  return (w,h,r,time,ice,base)=>{
+    const count=Math.min(22,Math.max(6,Math.round((opts.quality==='low'?8:Math.min(16,w/95))*(opts.density||1))))
+    const size=Math.max(.74,Math.min(1.55,r/355))
+    c.save();c.font='italic 18px Georgia, serif';c.textAlign='center';c.textBaseline='middle'
+    for(let i=0;i<count;i++){
+      const symbols=i%2===0 && signs.length, text=formula[(i>>1)%formula.length]
+      const n=symbols?8:text.length, period=12+(i*7%11)*.56
+      const phase=time/period+i*.618034, cycle=Math.floor(phase)
+      const a=i*2.39996+cycle*1.37
+      const span=1+.06*(n-1)
+      const age=(phase-cycle)*span, color=symbols?'#ffd28a':ice
+      const reverse=cos(infallPoint(w,h,r,a,.35).tangent)<0, points=[]
+      let u=age
+      c.beginPath()
+      for(let j=0;j<n;j++){
+        const q=infallPoint(w,h,r,a,u)
+        points.push(q)
+        u-=Math.min(.06,(symbols?18:15)*size*q.scale/Math.max(1,q.speed))
+        if(!q.alpha)continue
+        if(j===0)c.moveTo(q.x,q.y);else c.lineTo(q.x,q.y)
+      }
+      c.strokeStyle=color;c.globalAlpha=base*.13;c.lineWidth=.7*size;c.stroke()
+      for(let j=0;j<n;j++){
+        const q=points[j]
+        if(!q.alpha)continue
+        c.save();c.translate(q.x,q.y);c.rotate(q.tangent+(reverse?Math.PI:0))
+        c.scale(size*q.scale,size*q.scale)
+        c.globalAlpha=base*q.alpha*(.89-.38*j/n)
+        c.fillStyle=c.strokeStyle=j===0?'#fff4ce':color
+        if(symbols){c.lineWidth=1.45;c.stroke(signs[(i*3+j*5+cycle)%signs.length])}
+        else c.fillText(text[reverse?n-1-j:j],0,0)
+        c.restore()
+      }
+    }
+    c.restore()
+  }
+}
+
 export function createAstral(c, opts = {}) {
   let seed = 74837
   const rand = () => (seed = seed * 16807 % 2147483647) / 2147483647
@@ -138,6 +195,7 @@ export function createAstral(c, opts = {}) {
     engraving(path, i)
     return path
   })
+  const infall=makeInfall(c,opts)
   const loom=createLoom(c,opts,plates)
   return function paint({ w, h, x, y, r, p = 0, time = 0, pulse = 0, stage = -1, since = 0, wall = false }) {
     if (!(w > 0 && h > 0 && r > 0)) return
@@ -249,6 +307,17 @@ export function createAstral(c, opts = {}) {
           c.moveTo(px - size * 3, py); c.lineTo(px + size * 3, py)
           c.moveTo(px, py - size * 4); c.lineTo(px, py + size * 4); c.stroke()
         }
+      }
+      if(wall){
+        c.globalCompositeOperation='source-over'
+        halo(.46,1,[[0,'#010212'],[.355,'#010212'],[.39,'#060519ed'],[1,'#08071a00']])
+        c.globalCompositeOperation='lighter'
+        halo(.38,.76,[[0,blue+'00'],[.40,blue+'00'],[.46,ice+'a0'],[.5,purple+'63'],[1,blue+'00']])
+        arc(.17,white,.76,.003)
+        c.save();c.rotate(-.24);c.scale(1,.24)
+        for(let i=0;i<7;i++)arc(.25+i*.036,i%2?gold:ice,.48-i*.05,.009,time*.35+i*2.4,2.8)
+        c.restore()
+        c.save();c.scale(1/r,1/r);infall(w,h,r,time,ice,base);c.restore()
       }
       if (hit) {
         // Each key changes a different part of the instrument.

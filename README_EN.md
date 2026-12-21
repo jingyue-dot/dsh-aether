@@ -1,4 +1,4 @@
-# AETHER 3.1 · Astral Echo for DeepSeek Harness
+# AETHER 3.2 · Astral Echo for DeepSeek Harness
 
 [中文](README.md) · [MIT](LICENSE)
 
@@ -12,7 +12,7 @@ Open [preview/index.html](preview/index.html) locally after extracting the ZIP. 
 
 1. In **Plugins → Add plugin**, select the extracted folder containing `package.json` and `client.js`. The client is prebuilt. Keep the linked directory in place.
 2. Restart Desktop or reload the Web client. Keep only one automatic intro active.
-3. Open **Settings → AETHER 3.1 · Astral Echo → Astral preset → Replay intro**. The preset keeps your playback mode, spectrum, greeting, call sign and accessibility preferences. Browsers may mute automatic playback; manual replay starts from a user gesture.
+3. Open **Settings → AETHER 3.2 · Astral Echo → Astral preset → Replay intro**. The preset keeps your playback mode, spectrum, greeting, call sign and accessibility preferences. Browsers may mute automatic playback; manual replay starts from a user gesture.
 
 ## Controls and scope
 
@@ -25,3 +25,5 @@ The overlay starts when the client shell mounts, after the native window opens. 
 Node.js 22.14+ and npm. Run `npm run build`, `npm run check` and `npm pack`. Commit the regenerated client and standalone player with source changes. The GitHub workflow checks determinism and packages a release on version tags.
 
 Independent project. Product inspiration: [dsh-boot-suite](https://github.com/LeeRolling/dsh-boot-suite).
+
+Wallpaper 2.0 draws golden runes and equations into the central horizon. Use the bottom-right preview button to hide the controls and Esc to restore them.
