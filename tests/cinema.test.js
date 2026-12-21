@@ -72,12 +72,12 @@ test('wallpaper can remain off while activating the longer intro',()=>{
   assert.deepEqual([v.wallpaper,v.speed,v.strength,v.duration],[false,1.5,.05,18]);
 });
 
-test('each cue gets its full 10/10/30 seconds from the displayed frame',()=>{
-  assert.equal(maxWait,50000);
+test('each cue gets its full 10/30 seconds from the displayed frame',()=>{
+  assert.equal(maxWait,40000);
   for(const ms of [8000,18000,32000]){
     const clock=gateClock(ms,true);
     let offset=0;
-    for(const [i,wait] of [10000,10000,30000].entries()){
+    for(const [i,wait] of [10000,30000].entries()){
       const mark=ms*gates[i].at, first=mark+offset+21;
       assert.equal(clock(first-22).waiting,false);
       assert.equal(clock(first).remaining,wait);
@@ -93,23 +93,34 @@ test('correct keys release immediately; early, wrong and duplicate keys do not a
   const clock=gateClock(18000,true);
   assert.equal(clock(100,' ').waiting,false);
   let offset=0;
-  for(const [i,key] of [' ','ArrowRight','Enter'].entries()){
+  for(const [i,key] of [' ','Enter'].entries()){
     const now=18000*gates[i].at+offset;
     assert.equal(clock(now).index,i);
-    assert.equal(clock(now+10,i===2?'tap':'Enter').waiting,true);
+    assert.equal(clock(now+10,i===1?'tap':'Enter').waiting,true);
     assert.equal(clock(now+800,key).released,i);
     assert.equal(clock(now+801,key).released,undefined);
     offset+=800;
   }
-  assert.equal(clock(20400).elapsed,18000);
+  assert.equal(clock(19600).elapsed,18000);
 });
-test('tap the first two cues, then let Enter time out',()=>{
+test('orbit plays continuously without input; gate keeps its original visual and audio cue',()=>{
+  assert.deepEqual(gates.map(g=>g.stage),[0,2]);
   const clock=gateClock(18000,true);
   clock(1620);assert.equal(clock(2620,'tap').released,0);
-  clock(6760);assert.equal(clock(8760,'tap').released,1);
-  assert.equal(clock(12540).remaining,30000);
-  assert.equal(clock(42540).end,51000);
-  assert.equal(clock(51000).elapsed,18000);
+  for(const [now,key] of [[6760,'Enter'],[7800,'tap'],[10180,'Enter']]){
+    assert.deepEqual(clock(now,key),{elapsed:now-1000,waiting:false});
+  }
+  assert.equal(clock(10540).remaining,30000);
+  assert.equal(clock(11540,'tap').waiting,true);
+  assert.equal(clock(40540).end,49000);
+  assert.equal(clock(49000).elapsed,18000);
+});
+test('both builds use the local calligraphy face and omit calibration controls',()=>{
+  for(const name of ['client.js','preview/index.html']){
+    const code=readFileSync(new URL('../'+name,import.meta.url),'utf8');
+    assert.doesNotMatch(code,/ArrowRight|校准星轨|keyRight|三段交互/);
+    assert.ok(code.match(/SlideTownsoul/g).length>=2);
+  }
 });
 test('non-interactive playback never pauses',()=>{
   const clock=gateClock(18000,false);

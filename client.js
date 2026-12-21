@@ -6,9 +6,9 @@ window.__ModuleLoader__.load({
 // src/messages.js
 const messages = {
   zh: {
-    keySpace:'空格或点击 · 自动继续',keyRight:'→ 或点击 · 自动继续',keyEnter:'回车 · 自动开启倒计时',awake:'星尘已唤醒',aligned:'星轨已校准',opening:'星门展开',
-    nav:'AETHER 3.2 · 星门回响', intro:'按空格唤醒、→ 校准、回车开启星门，前两段可点击提示，各等 10 秒后自动继续，第三段等待回车，30 秒后自动开启，Esc 跳过。',
-    interactive:'三段交互',wake:'唤醒星尘',align:'校准星轨',openGate:'开启星门',wallpaper:'动态壁纸',strength:'壁纸可见度',speed:'星轨速度',wallHint:'星门背景 2.0：符文与公式被吸入黑洞，星轨速度控制流速。切到后台暂停，减少动态效果时显示静态星图。',
+    keySpace:'空格或点击 · 自动继续',keyEnter:'回车 · 自动开启倒计时',awake:'星尘已唤醒',opening:'星门展开',
+    nav:'AETHER 3.2 · 星门回响', intro:'按空格或点击唤醒星尘，10 秒后自动继续。按回车开启星门，30 秒后自动开启。Esc 跳过。',
+    interactive:'两段交互',wake:'唤醒星尘',openGate:'开启星门',wallpaper:'动态壁纸',strength:'壁纸可见度',speed:'星轨速度',wallHint:'星门背景 2.0：符文与公式被吸入黑洞，星轨速度控制流速。切到后台暂停，减少动态效果时显示静态星图。',
     hint:'预览会尝试播放音效；若浏览器阻止声音，序列仍会完整播放。请只启用一套自动开场。',
     replay:'重播动画',reset:'恢复默认',saved:'已保存',temporary:'本地存储不可用，仅本次有效',
     complete:'播放完成',still:'已按减少动态效果设置显示静音定帧',fallback:'已播放兼容版 · 请检查 WebGL 2 与硬件加速',muted:'已播放 · 声音受限或音频设备不可用', skip:'已跳过', error:'画面初始化失败，已退出动画', escape:'跳过   ESC',
@@ -22,9 +22,9 @@ const messages = {
     track:'序列',wave:'波形',night:'夜深了，',morning:'早上好，',afternoon:'下午好，',evening:'晚上好，',commander:'指挥官',punctuation:'。'
   },
   en: {
-    keySpace:'SPACE / TAP · AUTO IN',keyRight:'→ / TAP · AUTO IN',keyEnter:'ENTER · AUTO IN',awake:'Stardust awakened',aligned:'Orbit aligned',opening:'Gate opening',
-    nav:'AETHER 3.2 · Astral Echo', intro:'Space wakes the stars, → aligns the orbit, Enter opens the gate. The first two cues accept clicks and each wait up to 10 seconds. The last waits for Enter or 30 seconds. Esc skips.',
-    interactive:'Interactive cues',wake:'Awaken',align:'Align',openGate:'Open gate',wallpaper:'Live wallpaper',strength:'Visibility',speed:'Orbit speed',wallHint:'Wallpaper 2.0: orbit speed controls the falling runes and equations. Pauses in the background and respects reduced motion.',
+    keySpace:'SPACE / TAP · AUTO IN',keyEnter:'ENTER · AUTO IN',awake:'Stardust awakened',opening:'Gate opening',
+    nav:'AETHER 3.2 · Astral Echo', intro:'Press Space or tap to awaken the stars (10 s), then press Enter to open the gate (30 s). Esc skips.',
+    interactive:'Interactive cues',wake:'Awaken',openGate:'Open gate',wallpaper:'Live wallpaper',strength:'Visibility',speed:'Orbit speed',wallHint:'Wallpaper 2.0: orbit speed controls the falling runes and equations. Pauses in the background and respects reduced motion.',
     hint:'Preview attempts sound playback; if the browser blocks audio, the sequence still runs to completion. Use one automatic intro at a time.',
     replay:'Replay intro',reset:'Restore defaults',saved:'Saved',temporary:'Storage unavailable; changes apply to this page only',
     complete:'Playback complete',still:'Reduced motion · silent still',fallback:'Compatibility mode · check WebGL 2 and hardware acceleration',muted:'Playback complete · sound blocked or unavailable',skip:'Skipped',error:'Animation unavailable. Playback closed.',escape:'Skip   ESC',
@@ -930,18 +930,18 @@ function createHud(canvas,opts,t) {
     fade.addColorStop(0,'#020509f7');fade.addColorStop(.44,'#020508cb');fade.addColorStop(1,'#02050800');
     c.fillStyle=fade;c.fillRect(-1,-1,2,2);c.restore();
     const scene=sceneAt(p);
-    const inscription='"Songti SC",STSong,SimSun,Georgia,serif';
+    const inscription='"演示镇魂行楷",SlideTownsoul,KaiTi,"Songti SC",STSong,SimSun,Georgia,serif';
     const response=s.pulse>0&&!s.prompt&&(p<.73||s.stage===2);
-    if(response)text(t(['awake','aligned','opening'][s.stage]),w*.5,h*.855,Math.max(14,h*.022),Math.min(1,s.pulse*3),w*.83,'center','#ffe1a7',inscription);
+    if(response)text(t(s.stage===2?'opening':'awake'),w*.5,h*.855,Math.max(16,h*.0255),Math.min(1,s.pulse*3),w*.83,'center','#ffe1a7',inscription);
     if(opts.hud && h>360){
       const opacity=clamp((p-.04)*11)*(1-reveal);
-      if(!s.prompt&&!response)text(labels[scene],w*.5,h*.855,max(15,h*.022),opacity,w*.78,'center','#ffe0a0',inscription);
+      if(!s.prompt&&!response)text(labels[scene],w*.5,h*.855,max(17,h*.0255),opacity,w*.78,'center','#ffe0a0',inscription);
     }
     if(reveal){
-      const font=min(w*.072,h*.057,76), gap=font*(.96+.33*reveal);
+      const font=min(w*.082,h*.065,87), gap=font*(.96+.33*reveal);
       for(let i=0;i<6;i++)text('AETHER'[i],w*.5+gap*(i-2.5),h*(.776+.019*(1-reveal)),font,reveal,gap,'center','#ffebc2',inscription);
       const alpha=clamp((p-.764)*19)*(s.stage===2?clamp((s.since-1.15)*6):1);
-      text(welcome,w*.5,h*.853,max(11,min(23,h*.023)),alpha,w*.87,'center',accent,inscription);
+      text(welcome,w*.5,h*.853,max(13,min(27,h*.0265)),alpha,w*.87,'center',accent,inscription);
     }
     c.restore();
   };
@@ -1310,9 +1310,8 @@ function sceneAt(p) {
 
 // Film time freezes at each cue; the sky and countdown use wall time.
 const gates=[
-  {at:.09,key:' ',label:'wake',hint:'keySpace',wait:10000},
-  {at:.32,key:'ArrowRight',label:'align',hint:'keyRight',wait:10000},
-  {at:.53,key:'Enter',label:'openGate',hint:'keyEnter',wait:30000}
+  {at:.09,stage:0,tap:true,key:' ',label:'wake',hint:'keySpace',wait:10000},
+  {at:.53,stage:2,tap:false,key:'Enter',label:'openGate',hint:'keyEnter',wait:30000}
 ];
 const maxWait=gates.reduce((sum,g)=>sum+g.wait,0);
 function gateClock(ms,enabled){
@@ -1323,7 +1322,7 @@ function gateClock(ms,enabled){
     if(!gate || elapsed<gate.at*ms)return {elapsed,waiting:false};
     const mark=gate.at*ms;
     if(deadline===null)deadline=now+gate.wait;
-    else if(now>=deadline || input===gate.key || (input==='tap' && index<2)){
+    else if(now>=deadline || input===gate.key || (input==='tap' && gate.tap)){
       offset=Math.min(now,deadline)-mark;
       deadline=null;budget-=gate.wait;
       return {elapsed:now-offset,waiting:false,released:index++,end:ms+offset+budget};
@@ -1346,7 +1345,7 @@ function play(canvas, options, t, finish) {
     timer=setTimeout(()=>close('complete'),Math.max(0,start+end-performance.now())+250);
   }
   function release(state,now){
-    completed=state.released;current=-1;lastPulse=now;
+    completed=gates[state.released].stage;current=-1;lastPulse=now;
     action.hidden=true;panel.focus({preventScroll:true});arm(state.end);
     try{audio?.unhold?.();audio?.cue?.(completed);}catch{}
   }
@@ -1357,8 +1356,8 @@ function play(canvas, options, t, finish) {
   }
   function press(){confirmCue('tap');}
   function keydown(e){
-    if(e.ctrlKey||e.metaKey||e.altKey||e.isComposing||![' ','ArrowRight','Enter'].includes(e.key))return;
-    if(e.target.closest?.('.ae-skip') && e.key!=='ArrowRight')return;
+    if(e.ctrlKey||e.metaKey||e.altKey||e.isComposing||![' ','Enter'].includes(e.key))return;
+    if(e.target.closest?.('.ae-skip'))return;
     e.preventDefault();e.stopPropagation();
     if(!e.repeat)confirmCue(e.key);
   }
@@ -1420,7 +1419,7 @@ function play(canvas, options, t, finish) {
             if(current!==state.index){
               current=state.index;panel.focus({preventScroll:true});arm(state.end);
               try{audio?.hold?.();}catch{}
-              action.hidden=false;action.disabled=current===2;
+              action.hidden=false;action.disabled=!gate.tap;
               action.textContent=t(gate.label);
               action.setAttribute('aria-label',t(gate.label)+' · '+t(gate.hint)+' · '+gate.wait/1000+' s');
               action.setAttribute('aria-keyshortcuts',current===0?'Space':gate.key);
@@ -1552,6 +1551,6 @@ function createPlugin(React, css) {
   };
 }
 
-    return createPlugin(require('react'),".ae-flight{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;border:none;margin:0;padding:0;background:#01040b;color:#bdeaff;pointer-events:auto;overflow:hidden;box-sizing:border-box;cursor:pointer;-webkit-app-region:no-drag;user-select:none;z-index:1220;color-scheme:dark}\n.ae-flight::backdrop{background:transparent}\n.ae-flight{isolation:isolate}\n.ae-flight canvas{display:block;width:100%;height:100%;pointer-events:none}\n.ae-flight canvas.ae-glass{position:absolute;inset:0;pointer-events:none;width:100%;height:100%;z-index:1}\n.ae-flight{--ae-light:#a0e9ff;--ae-gold:#ffda93;cursor:default;outline:none}\n.ae-flight button{appearance:none;position:absolute;z-index:2;cursor:pointer;border:0;border-radius:0;background:transparent;box-shadow:none;color:var(--ae-light);text-shadow:0 2px 5px #000,0 0 13px #071b35;font:500 13px/1.4 Consolas,'Microsoft YaHei',sans-serif;letter-spacing:.18em;min-height:44px}\n.ae-flight button.ae-action[hidden]{display:none}\n.ae-flight button:focus-visible{outline:1px dashed var(--ae-light);outline-offset:3px}\n.ae-flight button:hover,.ae-flight button:focus-visible{color:white;text-shadow:0 0 12px var(--ae-gold),0 1px 4px black}\n.ae-flight .ae-skip{right:3%;bottom:max(1.6%,env(safe-area-inset-bottom));padding:0 12px}\n.ae-flight .ae-skip:before{content:'';display:inline-block;width:26px;height:7px;margin-right:12px;transform:skewX(-32deg);background:repeating-linear-gradient(90deg,currentColor 0 2px,transparent 2px 6px);mask-image:linear-gradient(90deg,transparent,#000)}\n.ae-flight .ae-action{left:50%;bottom:max(8%,48px);transform:translateX(-50%);padding:5px 0 7px;display:grid;justify-items:center;gap:5px;width:max-content;max-width:92%;font:600 clamp(19px,2.45vh,32px)/1.3 'Songti SC','STSong','SimSun',Georgia,serif;letter-spacing:.32em;text-indent:.32em;color:#fff1cc;text-shadow:0 2px 5px black,0 0 17px #ffa33f88}\n.ae-flight .ae-action:disabled{opacity:1;cursor:default;pointer-events:none}\n.ae-flight .ae-action:before{content:attr(data-key);font:600 14px/1.3 Consolas,'Microsoft YaHei',sans-serif;letter-spacing:.22em;text-indent:.22em;color:var(--ae-light)}\n\n.ae-flight .ae-action:after{content:'';height:7px;width:min(68vw,440px);max-width:100%;background:linear-gradient(90deg,transparent,var(--ae-gold)) left center/calc(var(--left,100%) * .46) 1px no-repeat,linear-gradient(270deg,transparent,var(--ae-gold)) right center/calc(var(--left,100%) * .46) 1px no-repeat,radial-gradient(circle,var(--ae-gold) 2px,transparent 3px) center/8px 7px no-repeat,repeating-linear-gradient(90deg,#ffd98e66 0 1px,transparent 1px 8px) center/100% 3px no-repeat;mask-image:linear-gradient(90deg,transparent,#000 19% 81%,transparent)}\n.ae-flight[data-spectrum=solar]{--ae-light:#ffc987}\n.ae-flight[data-spectrum=violet]{--ae-light:#dcbcff}\n@media(max-height:480px){.ae-flight .ae-action{bottom:42px;gap:0;font-size:17px}.ae-flight .ae-skip{bottom:0}}\n@media(max-width:540px){.ae-flight .ae-skip{right:1%;bottom:0;font-size:12px}}\n.ae-wall{position:fixed;inset:0;width:100%;height:100%;pointer-events:none!important;user-select:none;mask-image:radial-gradient(circle at center,#0009, #000 32vmin);background:radial-gradient(ellipse at 50% 50%,#34146180,transparent 52%),radial-gradient(ellipse at left bottom,#1686a888,transparent 45%)}\n.ae-wall[data-spectrum=solar]{background:radial-gradient(ellipse at 50% 50%,#93371196,transparent 55%)}\n.ae-wall[data-spectrum=violet]{background:radial-gradient(ellipse at 50% 50%,#6619ae96,transparent 55%)}\n.ae-prefs{max-width:720px;display:flex;flex-direction:column;gap:12px;color:var(--dsw-alias-label-primary);font-size:14px;line-height:22px;padding-bottom:16px}\n.ae-prefs h2{font-size:16px;line-height:24px;font-weight:500;margin:0}\n.ae-prefs p,.ae-prefs output{color:var(--dsw-alias-label-tertiary);font-size:13px;line-height:20px;margin:0}\n.ae-prefs .ae-box{display:grid;gap:14px;border:.5px solid var(--dsw-alias-settings-card-stroke);border-radius:14px;background:var(--dsw-alias-settings-card-fill);padding:14px}\n.ae-prefs .ae-actions,.ae-prefs label,.ae-prefs .ae-slider{display:flex;align-items:center;flex-wrap:wrap;gap:10px}\n.ae-prefs label{justify-content:space-between}\n.ae-prefs .ae-slider{font:12px monospace;flex-wrap:nowrap;max-width:100%}\n.ae-prefs input[type=range]{width:128px;max-width:55vw;cursor:pointer}\n.ae-prefs input[type=checkbox]{width:18px;height:18px;cursor:pointer}\n.ae-prefs button,.ae-prefs select,.ae-prefs input[type=text]{border:1px solid var(--dsw-alias-settings-card-stroke);border-radius:9px;padding:6px 11px;background:var(--dsw-alias-bg-base);color:inherit;font:inherit;max-width:100%;min-width:0;box-sizing:border-box}\n.ae-prefs button,.ae-prefs select{cursor:pointer}\n.ae-prefs button:first-child{background:var(--dsw-alias-label-primary);color:var(--dsw-alias-bg-base)}\n.ae-prefs button:hover{opacity:.8}\n.ae-prefs :focus-visible{outline:2px solid var(--dsw-alias-label-primary);outline-offset:2px}\n.ae-prefs input:disabled{opacity:.5}\n.ae-prefs .ae-warn{color:var(--dsw-alias-state-warn-label)}\n");
+    return createPlugin(require('react'),".ae-flight{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;border:none;margin:0;padding:0;background:#01040b;color:#bdeaff;pointer-events:auto;overflow:hidden;box-sizing:border-box;cursor:pointer;-webkit-app-region:no-drag;user-select:none;z-index:1220;color-scheme:dark}\n.ae-flight::backdrop{background:transparent}\n.ae-flight{isolation:isolate}\n.ae-flight canvas{display:block;width:100%;height:100%;pointer-events:none}\n.ae-flight canvas.ae-glass{position:absolute;inset:0;pointer-events:none;width:100%;height:100%;z-index:1}\n.ae-flight{--ae-light:#a0e9ff;--ae-gold:#ffda93;cursor:default;outline:none}\n.ae-flight button{appearance:none;position:absolute;z-index:2;cursor:pointer;border:0;border-radius:0;background:transparent;box-shadow:none;color:var(--ae-light);text-shadow:0 2px 5px #000,0 0 13px #071b35;font:500 13px/1.4 Consolas,'Microsoft YaHei',sans-serif;letter-spacing:.18em;min-height:44px}\n.ae-flight button.ae-action[hidden]{display:none}\n.ae-flight button:focus-visible{outline:1px dashed var(--ae-light);outline-offset:3px}\n.ae-flight button:hover,.ae-flight button:focus-visible{color:white;text-shadow:0 0 12px var(--ae-gold),0 1px 4px black}\n.ae-flight .ae-skip{right:3%;bottom:max(1.6%,env(safe-area-inset-bottom));padding:0 12px}\n.ae-flight .ae-skip:before{content:'';display:inline-block;width:26px;height:7px;margin-right:12px;transform:skewX(-32deg);background:repeating-linear-gradient(90deg,currentColor 0 2px,transparent 2px 6px);mask-image:linear-gradient(90deg,transparent,#000)}\n.ae-flight .ae-action{left:50%;bottom:max(8%,48px);transform:translateX(-50%);padding:5px 0 7px;display:grid;justify-items:center;gap:5px;width:max-content;max-width:92%;font:400 clamp(22px,2.82vh,37px)/1.3 '演示镇魂行楷',SlideTownsoul,KaiTi,'Songti SC','STSong','SimSun',Georgia,serif;letter-spacing:.32em;text-indent:.32em;color:#fff1cc;text-shadow:0 2px 5px black,0 0 17px #ffa33f88}\n.ae-flight .ae-action:disabled{opacity:1;cursor:default;pointer-events:none}\n.ae-flight .ae-action:before{content:attr(data-key);font:600 14px/1.3 Consolas,'Microsoft YaHei',sans-serif;letter-spacing:.22em;text-indent:.22em;color:var(--ae-light)}\n\n.ae-flight .ae-action:after{content:'';height:7px;width:min(68vw,440px);max-width:100%;background:linear-gradient(90deg,transparent,var(--ae-gold)) left center/calc(var(--left,100%) * .46) 1px no-repeat,linear-gradient(270deg,transparent,var(--ae-gold)) right center/calc(var(--left,100%) * .46) 1px no-repeat,radial-gradient(circle,var(--ae-gold) 2px,transparent 3px) center/8px 7px no-repeat,repeating-linear-gradient(90deg,#ffd98e66 0 1px,transparent 1px 8px) center/100% 3px no-repeat;mask-image:linear-gradient(90deg,transparent,#000 19% 81%,transparent)}\n.ae-flight[data-spectrum=solar]{--ae-light:#ffc987}\n.ae-flight[data-spectrum=violet]{--ae-light:#dcbcff}\n@media(max-height:480px){.ae-flight .ae-action{bottom:42px;gap:0;font-size:20px}.ae-flight .ae-skip{bottom:0}}\n@media(max-width:540px){.ae-flight .ae-skip{right:1%;bottom:0;font-size:12px}}\n.ae-wall{position:fixed;inset:0;width:100%;height:100%;pointer-events:none!important;user-select:none;mask-image:radial-gradient(circle at center,#0009, #000 32vmin);background:radial-gradient(ellipse at 50% 50%,#34146180,transparent 52%),radial-gradient(ellipse at left bottom,#1686a888,transparent 45%)}\n.ae-wall[data-spectrum=solar]{background:radial-gradient(ellipse at 50% 50%,#93371196,transparent 55%)}\n.ae-wall[data-spectrum=violet]{background:radial-gradient(ellipse at 50% 50%,#6619ae96,transparent 55%)}\n.ae-prefs{max-width:720px;display:flex;flex-direction:column;gap:12px;color:var(--dsw-alias-label-primary);font-size:14px;line-height:22px;padding-bottom:16px}\n.ae-prefs h2{font-size:16px;line-height:24px;font-weight:500;margin:0}\n.ae-prefs p,.ae-prefs output{color:var(--dsw-alias-label-tertiary);font-size:13px;line-height:20px;margin:0}\n.ae-prefs .ae-box{display:grid;gap:14px;border:.5px solid var(--dsw-alias-settings-card-stroke);border-radius:14px;background:var(--dsw-alias-settings-card-fill);padding:14px}\n.ae-prefs .ae-actions,.ae-prefs label,.ae-prefs .ae-slider{display:flex;align-items:center;flex-wrap:wrap;gap:10px}\n.ae-prefs label{justify-content:space-between}\n.ae-prefs .ae-slider{font:12px monospace;flex-wrap:nowrap;max-width:100%}\n.ae-prefs input[type=range]{width:128px;max-width:55vw;cursor:pointer}\n.ae-prefs input[type=checkbox]{width:18px;height:18px;cursor:pointer}\n.ae-prefs button,.ae-prefs select,.ae-prefs input[type=text]{border:1px solid var(--dsw-alias-settings-card-stroke);border-radius:9px;padding:6px 11px;background:var(--dsw-alias-bg-base);color:inherit;font:inherit;max-width:100%;min-width:0;box-sizing:border-box}\n.ae-prefs button,.ae-prefs select{cursor:pointer}\n.ae-prefs button:first-child{background:var(--dsw-alias-label-primary);color:var(--dsw-alias-bg-base)}\n.ae-prefs button:hover{opacity:.8}\n.ae-prefs :focus-visible{outline:2px solid var(--dsw-alias-label-primary);outline-offset:2px}\n.ae-prefs input:disabled{opacity:.5}\n.ae-prefs .ae-warn{color:var(--dsw-alias-state-warn-label)}\n");
   }
 });

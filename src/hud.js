@@ -106,18 +106,18 @@ export function createHud(canvas,opts,t) {
     fade.addColorStop(0,'#020509f7');fade.addColorStop(.44,'#020508cb');fade.addColorStop(1,'#02050800');
     c.fillStyle=fade;c.fillRect(-1,-1,2,2);c.restore();
     const scene=sceneAt(p);
-    const inscription='"Songti SC",STSong,SimSun,Georgia,serif';
+    const inscription='"演示镇魂行楷",SlideTownsoul,KaiTi,"Songti SC",STSong,SimSun,Georgia,serif';
     const response=s.pulse>0&&!s.prompt&&(p<.73||s.stage===2);
-    if(response)text(t(['awake','aligned','opening'][s.stage]),w*.5,h*.855,Math.max(14,h*.022),Math.min(1,s.pulse*3),w*.83,'center','#ffe1a7',inscription);
+    if(response)text(t(s.stage===2?'opening':'awake'),w*.5,h*.855,Math.max(16,h*.0255),Math.min(1,s.pulse*3),w*.83,'center','#ffe1a7',inscription);
     if(opts.hud && h>360){
       const opacity=clamp((p-.04)*11)*(1-reveal);
-      if(!s.prompt&&!response)text(labels[scene],w*.5,h*.855,max(15,h*.022),opacity,w*.78,'center','#ffe0a0',inscription);
+      if(!s.prompt&&!response)text(labels[scene],w*.5,h*.855,max(17,h*.0255),opacity,w*.78,'center','#ffe0a0',inscription);
     }
     if(reveal){
-      const font=min(w*.072,h*.057,76), gap=font*(.96+.33*reveal);
+      const font=min(w*.082,h*.065,87), gap=font*(.96+.33*reveal);
       for(let i=0;i<6;i++)text('AETHER'[i],w*.5+gap*(i-2.5),h*(.776+.019*(1-reveal)),font,reveal,gap,'center','#ffebc2',inscription);
       const alpha=clamp((p-.764)*19)*(s.stage===2?clamp((s.since-1.15)*6):1);
-      text(welcome,w*.5,h*.853,max(11,min(23,h*.023)),alpha,w*.87,'center',accent,inscription);
+      text(welcome,w*.5,h*.853,max(13,min(27,h*.0265)),alpha,w*.87,'center',accent,inscription);
     }
     c.restore();
   };

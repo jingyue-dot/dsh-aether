@@ -1,8 +1,8 @@
 export const messages = {
   zh: {
-    keySpace:'空格或点击 · 自动继续',keyRight:'→ 或点击 · 自动继续',keyEnter:'回车 · 自动开启倒计时',awake:'星尘已唤醒',aligned:'星轨已校准',opening:'星门展开',
-    nav:'AETHER 3.2 · 星门回响', intro:'按空格唤醒、→ 校准、回车开启星门，前两段可点击提示，各等 10 秒后自动继续，第三段等待回车，30 秒后自动开启，Esc 跳过。',
-    interactive:'三段交互',wake:'唤醒星尘',align:'校准星轨',openGate:'开启星门',wallpaper:'动态壁纸',strength:'壁纸可见度',speed:'星轨速度',wallHint:'星门背景 2.0：符文与公式被吸入黑洞，星轨速度控制流速。切到后台暂停，减少动态效果时显示静态星图。',
+    keySpace:'空格或点击 · 自动继续',keyEnter:'回车 · 自动开启倒计时',awake:'星尘已唤醒',opening:'星门展开',
+    nav:'AETHER 3.2 · 星门回响', intro:'按空格或点击唤醒星尘，10 秒后自动继续。按回车开启星门，30 秒后自动开启。Esc 跳过。',
+    interactive:'两段交互',wake:'唤醒星尘',openGate:'开启星门',wallpaper:'动态壁纸',strength:'壁纸可见度',speed:'星轨速度',wallHint:'星门背景 2.0：符文与公式被吸入黑洞，星轨速度控制流速。切到后台暂停，减少动态效果时显示静态星图。',
     hint:'预览会尝试播放音效；若浏览器阻止声音，序列仍会完整播放。请只启用一套自动开场。',
     replay:'重播动画',reset:'恢复默认',saved:'已保存',temporary:'本地存储不可用，仅本次有效',
     complete:'播放完成',still:'已按减少动态效果设置显示静音定帧',fallback:'已播放兼容版 · 请检查 WebGL 2 与硬件加速',muted:'已播放 · 声音受限或音频设备不可用', skip:'已跳过', error:'画面初始化失败，已退出动画', escape:'跳过   ESC',
@@ -16,9 +16,9 @@ export const messages = {
     track:'序列',wave:'波形',night:'夜深了，',morning:'早上好，',afternoon:'下午好，',evening:'晚上好，',commander:'指挥官',punctuation:'。'
   },
   en: {
-    keySpace:'SPACE / TAP · AUTO IN',keyRight:'→ / TAP · AUTO IN',keyEnter:'ENTER · AUTO IN',awake:'Stardust awakened',aligned:'Orbit aligned',opening:'Gate opening',
-    nav:'AETHER 3.2 · Astral Echo', intro:'Space wakes the stars, → aligns the orbit, Enter opens the gate. The first two cues accept clicks and each wait up to 10 seconds. The last waits for Enter or 30 seconds. Esc skips.',
-    interactive:'Interactive cues',wake:'Awaken',align:'Align',openGate:'Open gate',wallpaper:'Live wallpaper',strength:'Visibility',speed:'Orbit speed',wallHint:'Wallpaper 2.0: orbit speed controls the falling runes and equations. Pauses in the background and respects reduced motion.',
+    keySpace:'SPACE / TAP · AUTO IN',keyEnter:'ENTER · AUTO IN',awake:'Stardust awakened',opening:'Gate opening',
+    nav:'AETHER 3.2 · Astral Echo', intro:'Press Space or tap to awaken the stars (10 s), then press Enter to open the gate (30 s). Esc skips.',
+    interactive:'Interactive cues',wake:'Awaken',openGate:'Open gate',wallpaper:'Live wallpaper',strength:'Visibility',speed:'Orbit speed',wallHint:'Wallpaper 2.0: orbit speed controls the falling runes and equations. Pauses in the background and respects reduced motion.',
     hint:'Preview attempts sound playback; if the browser blocks audio, the sequence still runs to completion. Use one automatic intro at a time.',
     replay:'Replay intro',reset:'Restore defaults',saved:'Saved',temporary:'Storage unavailable; changes apply to this page only',
     complete:'Playback complete',still:'Reduced motion · silent still',fallback:'Compatibility mode · check WebGL 2 and hardware acceleration',muted:'Playback complete · sound blocked or unavailable',skip:'Skipped',error:'Animation unavailable. Playback closed.',escape:'Skip   ESC',

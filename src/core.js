@@ -55,9 +55,8 @@ export function sceneAt(p) {
 
 // Film time freezes at each cue; the sky and countdown use wall time.
 export const gates=[
-  {at:.09,key:' ',label:'wake',hint:'keySpace',wait:10000},
-  {at:.32,key:'ArrowRight',label:'align',hint:'keyRight',wait:10000},
-  {at:.53,key:'Enter',label:'openGate',hint:'keyEnter',wait:30000}
+  {at:.09,stage:0,tap:true,key:' ',label:'wake',hint:'keySpace',wait:10000},
+  {at:.53,stage:2,tap:false,key:'Enter',label:'openGate',hint:'keyEnter',wait:30000}
 ];
 export const maxWait=gates.reduce((sum,g)=>sum+g.wait,0);
 export function gateClock(ms,enabled){
@@ -68,7 +67,7 @@ export function gateClock(ms,enabled){
     if(!gate || elapsed<gate.at*ms)return {elapsed,waiting:false};
     const mark=gate.at*ms;
     if(deadline===null)deadline=now+gate.wait;
-    else if(now>=deadline || input===gate.key || (input==='tap' && index<2)){
+    else if(now>=deadline || input===gate.key || (input==='tap' && gate.tap)){
       offset=Math.min(now,deadline)-mark;
       deadline=null;budget-=gate.wait;
       return {elapsed:now-offset,waiting:false,released:index++,end:ms+offset+budget};
@@ -91,7 +90,7 @@ export function play(canvas, options, t, finish) {
     timer=setTimeout(()=>close('complete'),Math.max(0,start+end-performance.now())+250);
   }
   function release(state,now){
-    completed=state.released;current=-1;lastPulse=now;
+    completed=gates[state.released].stage;current=-1;lastPulse=now;
     action.hidden=true;panel.focus({preventScroll:true});arm(state.end);
     try{audio?.unhold?.();audio?.cue?.(completed);}catch{}
   }
@@ -102,8 +101,8 @@ export function play(canvas, options, t, finish) {
   }
   function press(){confirmCue('tap');}
   function keydown(e){
-    if(e.ctrlKey||e.metaKey||e.altKey||e.isComposing||![' ','ArrowRight','Enter'].includes(e.key))return;
-    if(e.target.closest?.('.ae-skip') && e.key!=='ArrowRight')return;
+    if(e.ctrlKey||e.metaKey||e.altKey||e.isComposing||![' ','Enter'].includes(e.key))return;
+    if(e.target.closest?.('.ae-skip'))return;
     e.preventDefault();e.stopPropagation();
     if(!e.repeat)confirmCue(e.key);
   }
@@ -165,7 +164,7 @@ export function play(canvas, options, t, finish) {
             if(current!==state.index){
               current=state.index;panel.focus({preventScroll:true});arm(state.end);
               try{audio?.hold?.();}catch{}
-              action.hidden=false;action.disabled=current===2;
+              action.hidden=false;action.disabled=!gate.tap;
               action.textContent=t(gate.label);
               action.setAttribute('aria-label',t(gate.label)+' · '+t(gate.hint)+' · '+gate.wait/1000+' s');
               action.setAttribute('aria-keyshortcuts',current===0?'Space':gate.key);

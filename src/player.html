@@ -25,13 +25,13 @@ main select{background:#0b131c;border-color:#384856;border-radius:4px;padding:7p
 <main style="position:relative">
 <small>DSH &nbsp; / &nbsp; ASTRAL ECHO &nbsp; 03</small>
 <h1>AETHER</h1>
-<p>空格唤醒星尘 · → 校准星轨 · 回车开启星门</p>
+<p>空格唤醒星尘 · 回车开启星门</p>
 <div class="tag">OFFLINE SCREENING ROOM</div>
 <label>光谱 <select id="spectrum" aria-label="光谱"><option value="ice">冰蓝 · Aether</option><option value="solar">琥珀 · Solar</option><option value="violet">星紫 · Nebula</option></select></label>
 <label>画质 <select id="quality" aria-label="画质"><option value="ultra" selected>电影级</option><option value="auto">自动</option><option value="low">节能</option><option value="high">精细</option></select></label>
 <label><input id="sound" type="checkbox" checked> 合成音效</label>
 <button id="go">播放启动序列</button>
-<output id="result" aria-live="polite">前两段可点击提示，各等 10 秒自动继续 · 回车开门或等 30 秒 · Esc 跳过</output>
+<output id="result" aria-live="polite">空格或点击唤醒，10 秒自动继续 · 回车开门或等 30 秒 · Esc 跳过</output>
 </main>
 <dialog class="ae-flight" aria-label="AETHER 3.2 星门回响"><canvas aria-hidden="true"></canvas><canvas class="ae-glass" aria-hidden="true"></canvas><button class="ae-action" hidden aria-live="polite"></button><button class="ae-skip">跳过   ESC</button></dialog>
 <script>
